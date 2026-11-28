@@ -184,6 +184,8 @@ const I = {
   rirl: ['RIR', 'RIR', 'RIR'], rirhint: ['Repeticions × pes (kg) · RIR = repeticions que et queden abans del fallo (0 = has arribat al límit)', 'Reps × weight (kg) · RIR = reps left in reserve before failure (0 = to failure)', 'Repeticiones × peso (kg) · RIR = repeticiones que te quedan antes del fallo (0 = al límite)'],
   superset: ['Superserie amb el següent exercici', 'Superset with the next exercise', 'Superserie con el siguiente ejercicio'], supertag: ['Superserie', 'Superset', 'Superserie'],
   showmacros: ['Mostra proteïna, hidrats, greixos i marge', 'Show protein, carbs, fat and margin', 'Mostrar proteína, hidratos, grasas y margen'],
+  trainday: ['Entrenament', 'Workout', 'Entrenamiento'], trainnone: ['Cap (descans)', 'None (rest day)', 'Ninguno (descanso)'], trainmk: ['Crea una rutina a la pestanya Exercici per poder-la triar aquí.', 'Create a routine in the Exercise tab to pick it here.', 'Crea una rutina en la pestaña Ejercicio para poder elegirla aquí.'],
+  trainstart: ['Inicia', 'Start', 'Iniciar'], traincont: ['Continua', 'Continue', 'Continuar'], traintoday: ['Entrenament d’avui', 'Today’s workout', 'Entrenamiento de hoy'], traindone: ['Entrenament fet', 'Workout done', 'Entrenamiento hecho'], trainhint: ['Inicia i et va demanant pes i repeticions de cada sèrie, amb cronòmetre de descans.', 'Start and it asks the weight and reps of each set, with a rest timer.', 'Inicia y te pide peso y repeticiones de cada serie, con cronómetro de descanso.'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -389,6 +391,7 @@ class Picker {
     this.chips(); this.results();
   }
   chips() {
+    this.el.querySelector('#cats').style.display = 'none'; return;   // les categories ja no es trien: es busquen escrivint-les
     const cats = ['Tot', 'Favorits'].concat(CATS);
     this.el.querySelector('#cats').innerHTML = cats.map(c => `<button class="chip ${this.cat === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c === 'Tot' ? t('all') : c === 'Favorits' ? t('favs') : t('cat.' + c))}</button>`).join('');
     this.el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { this.cat = b.dataset.c; this.chips(); this.results(); });
@@ -646,7 +649,16 @@ function viewToday() {
     ${S.supps.length ? `<h2 style="margin-left:0">${t('supps')}</h2><div class="chips" style="flex-wrap:wrap">${S.supps.map(x => `<button class="chip ${(S.suppLog[d] || []).includes(x.id) ? 'on' : ''}" data-supp="${x.id}">${(S.suppLog[d] || []).includes(x.id) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>` : ''}
     ${plannedOn(d).length ? `<h2 style="margin-left:0">${t('plannedtoday')}</h2>${plannedOn(d).map(p => plannedRow(p)).join('')}` : ''}
     ${S.showWater ? `<div class="row" style="border:0;margin-top:6px"><span style="font-size:22px">💧</span><div class="grow"><div style="display:flex;justify-content:space-between"><span>${t('water')}</span><span class="muted">${liters(w)} / ${liters(wg)} L</span></div><div class="bar"><i style="width:${Math.min(w / wg, 1) * 100}%;background:#73a3ff"></i></div></div><button class="btn" data-water="-250">−</button><button class="btn" data-water="250">+</button></div>` : ''}
-  </div>`;
+  </div>${trainToday(d)}`;
+}
+function trainToday(d) {
+  const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return '';
+  normItems(r.items);
+  const done = S.sessions.some(x => x.day === d && x.routineId === r.id), cont = S.draft && S.draft.routineId === r.id;
+  return `<h2>${t('traintoday')}</h2><div class="card"><div class="bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div>
+    ${r.items.map(it => `<div class="row small"><div class="grow">${esc(exLabel(it))}</div><div class="muted">${it.sets.length} × ${esc([...new Set(it.sets.map(z => z.r))].join('/'))}</div></div>`).join('')}
+    <p class="muted small">${t('trainhint')}</p>
+    <button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button></div>`;
 }
 function plannedRow(p) {
   return `<div class="row"><div class="grow">${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
@@ -684,6 +696,7 @@ function bindToday() {
   });
   app.querySelectorAll('[data-supp]').forEach(b => b.onclick = () => { const l = S.suppLog[d] = S.suppLog[d] || []; const i = l.indexOf(b.dataset.supp); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.supp); save(); render(); });
   bindPlanned(app);
+  const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
   const bk = app.querySelector('#bknow'); if (bk) { bk.onclick = () => exportBackup(); app.querySelector('#bklater').onclick = () => { S.backupSnooze = Date.now() + 3 * 864e5; save(); render(); }; }
   app.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { S.water[d] = Math.max((S.water[d] || 0) + +b.dataset.water, 0); save(); render(); });
 }
@@ -967,7 +980,7 @@ const sessionVolume = x => x.items.reduce((a, i) => a + i.sets.reduce((b, z) => 
 const e1rm = (kg, r) => kg * (1 + r / 30);
 const fmtSet = z => `${z.r}×${fmt1(z.kg)} kg${z.rir !== undefined && z.rir !== '' && z.rir !== null ? ' · RIR ' + z.rir : ''}`;
 function normItems(items) { (items || []).forEach(it => { if (typeof it.sets === 'number') { it.sets = Array.from({ length: it.sets }, () => ({ r: it.r || 10, kg: it.kg || 0, rir: '' })); delete it.r; delete it.kg; } }); }
-function normAll() { (S.routines || []).forEach(r => normItems(r.items)); }
+function normAll() { S.trainPlan = S.trainPlan || {}; (S.routines || []).forEach(r => normItems(r.items)); }
 function lastSets(k) { for (const x of sessionsDesc()) { const it = x.items.find(i => i.k === k); if (it && it.sets.length) return it.sets; } return null; }
 function bestKg(k, skipId) { let b = 0; S.sessions.forEach(x => { if (x.id === skipId) return; x.items.forEach(i => { if (i.k === k) i.sets.forEach(z => { if (z.kg > b) b = z.kg; }); }); }); return b; }
 
@@ -1235,6 +1248,7 @@ function daySheet(day) {
       <h2>${t('eaten')}</h2><div class="card">${list.map(m => `<div class="row"><button class="grow" data-edit="${m.type}" style="text-align:left">${esc(m.title)}<div class="muted small">${t(m.type)}</div></button><div class="bold">${r0(m.kcal)} kcal</div><button class="red" data-del="${m.id}">✕</button></div>`).join('') || `<p class="muted center">${t('noeaten')}</p>`}
       ${fut ? '' : `<button class="row" style="width:100%" data-a="food"><span class="thumb">＋</span><span class="grow">${t('addfood')}</span></button><button class="row" style="width:100%" data-a="quick"><span class="thumb">⚡</span><span class="grow">${t('quick')}</span></button>`}
       ${!fut && day !== today() && list.length ? `<button class="row" style="width:100%" data-a="copy"><span class="thumb">⧉</span><span class="grow">${t('copytoday')}</span></button>` : ''}</div>
+      <h2>${t('trainday')}</h2><div class="card">${S.routines.length ? `<button class="row" style="width:100%" data-tp=""><span class="grow">${t('trainnone')}</span>${!(S.trainPlan || {})[day] ? '<b class="brand">✓</b>' : ''}</button>` + S.routines.map(r => `<button class="row" style="width:100%" data-tp="${r.id}"><span class="grow">${esc(r.name)}</span>${(S.trainPlan || {})[day] === r.id ? '<b class="brand">✓</b>' : ''}</button>`).join('') : `<p class="muted small" style="margin:6px 0">${t('trainmk')}</p>`}</div>
       <h2>${t('planned')}</h2><div class="card">${plannedOn(day).map(p => plannedRow(p)).join('')}<button class="row" style="width:100%" data-a="plan"><span class="thumb">＋</span><span class="grow">${t('planmeal')}</span></button><p class="muted small" style="margin:6px 0 0">${t('plannothint')}</p></div>
       ${fut ? '' : `<h2>${t('weight')}</h2><div class="card"><div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="w" placeholder="${t('weightday')}" value="${dw ? dw.kg : ''}"><span>kg</span><button class="btn" id="wsave">${t('save')}</button></div></div>`}`;
     sh.body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { mutate(null, () => { S.meals = S.meals.filter(x => x.id !== b.dataset.del); }); });
@@ -1248,6 +1262,7 @@ function daySheet(day) {
     const rs = sh.body.querySelector('#dgreset'); if (rs) rs.onclick = () => mutate(null, () => { delete S.overrides[day]; });
     const eo = sh.body.querySelector('#exon'); eo.onchange = e => { if (e.target.checked) S.exceptions[day] = ''; else delete S.exceptions[day]; save(); draw(); render(); };
     const en = sh.body.querySelector('#exnote'); if (en) en.onchange = e => { S.exceptions[day] = e.target.value.trim(); save(); };
+    sh.body.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { S.trainPlan = S.trainPlan || {}; if (b.dataset.tp) S.trainPlan[day] = b.dataset.tp; else delete S.trainPlan[day]; save(); draw(); render(); });
     bindPlanned(sh.body);
     const ws = sh.body.querySelector('#wsave');
     if (ws) ws.onclick = () => { const v = num(sh.body.querySelector('#w').value); if (v > 20 && v < 400) { mutate(null, () => setWeight(day, v)); } };
