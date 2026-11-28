@@ -1236,7 +1236,7 @@ function calendarView(host) {
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
     host.innerHTML = `<div class="card" id="strip" style="padding:34px 4px 20px;position:relative"><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v23</p></div>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v25</p></div>`); };
     host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
@@ -1573,3 +1573,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 // "Desat": confirmació visible quan es desa alguna cosa
 document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-g], [data-margin], #rn, #nw, #w, #gdate, #nm2')) toast('✓ ' + t('saved')); }, true);
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.textContent.trim() === t('save')) setTimeout(() => toast('✓ ' + t('saved')), 50); }, true);
+
+// pantalla d'inici: el logo mig segon abans d'entrar
+(() => { const sp = document.getElementById('splash'); if (!sp) return; setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 350); }, 500); })();
