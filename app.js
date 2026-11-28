@@ -59,6 +59,17 @@ const I = {
   install: ['Per tenir-la com una app: a Safari, toca Compartir i “Afegeix a la pantalla d’inici”.', 'To have it like an app: in Safari, tap Share and “Add to Home Screen”.', 'Para tenerla como una app: en Safari, toca Compartir y “Añadir a pantalla de inicio”.'],
   watergoal: ['Aigua', 'Water', 'Agua'], remove: ['Treu', 'Remove', 'Quitar'], emptyday: ['Encara no hi ha res.', 'Nothing yet.', 'Todavía no hay nada.'],
   savedrecipe: ['Desat a Receptes', 'Saved to Recipes', 'Guardado en Recetas'], unit: ['Racions', 'Servings', 'Raciones'],
+  wtitle: ['Benvingut/da a Kcalma', 'Welcome to Kcalma', 'Bienvenido/a a Kcalma'],
+  wsub: ['No cal cap compte ni correu: les teves dades es queden només en aquest mòbil.', 'No account or email needed: your data stays only on this phone.', 'No hace falta cuenta ni correo: tus datos se quedan solo en este móvil.'],
+  sex: ['Sexe', 'Sex', 'Sexo'], male: ['Home', 'Male', 'Hombre'], female: ['Dona', 'Female', 'Mujer'],
+  age: ['Edat', 'Age', 'Edad'], height: ['Alçada (cm)', 'Height (cm)', 'Altura (cm)'], weightkg: ['Pes (kg)', 'Weight (kg)', 'Peso (kg)'],
+  activity: ['La teva activitat', 'Your activity', 'Tu actividad'],
+  act0: ['Poca', 'Low', 'Poca'], act1: ['Moderada', 'Moderate', 'Moderada'], act2: ['Molta', 'High', 'Mucha'],
+  actd: ['Poca: feina asseguda i poc exercici. Moderada: uns 3–4 entrenaments o feina de peu. Molta: entrenes cada dia o feina física.', 'Low: desk job, little exercise. Moderate: about 3–4 workouts or a job on your feet. High: you train daily or have a physical job.', 'Poca: trabajo sentado y poco ejercicio. Moderada: unos 3–4 entrenos o trabajo de pie. Mucha: entrenas cada día o trabajo físico.'],
+  yourgoal: ['El teu objectiu', 'Your goal', 'Tu objetivo'], glose: ['Baixar de pes', 'Lose weight', 'Bajar de peso'], gkeep: ['Mantenir', 'Maintain', 'Mantener'], ggain: ['Pujar múscul', 'Build muscle', 'Ganar músculo'],
+  calc: ['Calcula els meus objectius', 'Calculate my goals', 'Calcula mis objetivos'], later: ['Ho configuraré després', "I'll set it up later", 'Lo configuraré después'],
+  result: ['Els teus objectius', 'Your goals', 'Tus objetivos'], start: ['Comença', 'Start', 'Empieza'], resulthint: ['Són una estimació. Els pots canviar quan vulguis a Perfil > Objectius.', 'This is an estimate. You can change it anytime in Profile > Goals.', 'Es una estimación. Puedes cambiarlo cuando quieras en Perfil > Objetivos.'],
+  needdata: ['Escriu edat, alçada i pes.', 'Enter age, height and weight.', 'Escribe edad, altura y peso.'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -76,9 +87,10 @@ const MACROS = {
 // ---------- Estat ----------
 const KEY = 'kcalma.web.v1';
 const DEFAULT = () => ({ lang: 'ca', name: '', goals: { kcal: 2250, protein: 140, carbs: 250, fat: 70 }, margin: 100, meals: [], weights: [],
-  weightGoal: 0, favs: [], recents: [], custom: [], recipes: [], water: {}, showWater: true });
+  weightGoal: 0, favs: [], recents: [], custom: [], recipes: [], water: {}, showWater: true, onboarded: false, profile: null });
 let S;
 try { S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = DEFAULT(); }
+if (S.onboarded === undefined || S.onboarded === false) { if (S.meals.length || S.weights.length || S.name) S.onboarded = true; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No s’ha pogut desar (memòria plena?)'); } }
 
 const t = (k, ...a) => {
@@ -150,9 +162,10 @@ const sheetsEl = document.getElementById('sheets');
 let sheetStack = [];
 function openSheet(title, html, opts = {}) {
   const bg = document.createElement('div'); bg.className = 'sheetbg';
-  bg.innerHTML = `<div class="sheet ${opts.tall ? 'tall' : ''}"><div class="sheethead"><button class="btn" data-x>${t('close')}</button><div class="t">${esc(title)}</div><span style="width:78px"></span></div><div class="body">${html}</div></div>`;
+  const head = opts.full ? '' : `<div class="sheethead"><button class="btn" data-x>${t('close')}</button><div class="t">${esc(title)}</div><span style="width:78px"></span></div>`;
+  bg.innerHTML = `<div class="sheet ${opts.tall ? 'tall' : ''} ${opts.full ? 'full' : ''}">${head}<div class="body">${html}</div></div>`;
   const api = { el: bg, body: bg.querySelector('.body'), close() { bg.remove(); sheetStack = sheetStack.filter(s => s !== api); if (opts.onClose) opts.onClose(); } };
-  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) api.close(); });
+  bg.addEventListener('click', e => { if (opts.full) return; if (e.target === bg || e.target.closest('[data-x]')) api.close(); });
   sheetsEl.appendChild(bg); sheetStack.push(api);
   return api;
 }
@@ -162,7 +175,7 @@ function actionSheet(title, actions) {
 }
 // botó "Fet" per tancar el teclat
 const doneBtn = document.createElement('button');
-doneBtn.className = 'btn'; doneBtn.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:#3a5a8c;display:none';
+doneBtn.className = 'btn'; doneBtn.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:var(--card2);display:none';
 document.body.appendChild(doneBtn);
 doneBtn.onclick = () => document.activeElement && document.activeElement.blur();
 document.addEventListener('focusin', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) { doneBtn.textContent = t('done'); doneBtn.style.display = 'block'; } });
@@ -173,16 +186,14 @@ class Picker {
   constructor(el, opts) { this.el = el; this.o = opts; this.q = ''; this.cat = 'Tot'; this.macro = null; this.mount(); }
   mount() {
     this.el.innerHTML = `<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}">
-      <div class="chips" id="cats"></div><div class="chips" id="macs"></div><div id="res"></div>`;
+      <div class="chips" id="cats"></div><div id="res"></div>`;
     this.inp = this.el.querySelector('input'); this.inp.oninput = () => { this.q = this.inp.value; this.results(); };
     this.chips(); this.results();
   }
   chips() {
     const cats = ['Tot', 'Favorits'].concat(CATS);
     this.el.querySelector('#cats').innerHTML = cats.map(c => `<button class="chip ${this.cat === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c === 'Tot' ? t('all') : c === 'Favorits' ? t('favs') : t('cat.' + c))}</button>`).join('');
-    this.el.querySelector('#macs').innerHTML = Object.keys(MACROS).map(m => `<button class="chip ${this.macro === m ? 'on brand' : ''}" data-m="${m}">${t(m)}</button>`).join('');
     this.el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { this.cat = b.dataset.c; this.chips(); this.results(); });
-    this.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { this.macro = this.macro === b.dataset.m ? null : b.dataset.m; this.chips(); this.results(); });
   }
   row(f) {
     return `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow">${esc(fname(f))}${S.favs.includes(f.id) ? ' <span class="amber">★</span>' : ''}</div><div class="muted small">${r0(f.kcal)} kcal/100 g</div></div>`;
@@ -203,7 +214,6 @@ class Picker {
         const extra = base.filter(f => cats.includes(f.category) && !list.includes(f));
         list = extra.concat(list);
       }
-      if (this.macro) list = list.filter(MACROS[this.macro].keep).sort(MACROS[this.macro].order);
       if (shortcuts) {
         const fav = S.favs.map(foodById).filter(Boolean), rec = S.recents.map(foodById).filter(Boolean);
         if (fav.length) html += `<h2>${t('favs')}</h2><div class="card">${fav.map(f => this.row(f)).join('')}</div>`;
@@ -343,9 +353,9 @@ function render() {
   const scroll = window.scrollY;
   let body = '';
   if (TAB === 'today') body = viewToday(); else if (TAB === 'food') body = viewFood(); else body = viewProfile();
-  app.innerHTML = body + tabbar() + `<button class="topbtn" data-gear aria-label="${t('settings')}">${ICONS.gear}</button>`;
+  app.innerHTML = body + tabbar() + (TAB === 'profile' ? `<button class="topbtn" data-gear aria-label="${t('settings')}">${ICONS.gear}</button>` : '');
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; render(); window.scrollTo(0, 0); });
-  app.querySelector('[data-gear]').onclick = settingsSheet;
+  const gear = app.querySelector('[data-gear]'); if (gear) gear.onclick = settingsSheet;
   if (TAB === 'today') bindToday(); else if (TAB === 'food') bindFood(); else bindProfile();
   window.scrollTo(0, scroll);
 }
@@ -355,11 +365,11 @@ function ringSVG(day) {
   const target = Math.max(S.goals.kcal, 1), n = Math.max(r0(target / 50), 10), per = target / n;
   const cols = []; let cum = 0;
   MEALS.forEach(m => { cum += eatenType(day, m); const end = Math.min(r0(cum / per), n); while (cols.length < end) cols.push(MCOL[m]); });
-  while (cols.length < n) cols.push('rgba(255,255,255,.35)');
+  while (cols.length < n) cols.push('var(--unlit)');
   let s = '<svg viewBox="-115 -115 230 230">';
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + i / n * 2 * Math.PI, c = Math.cos(a), si = Math.sin(a);
-    s += `<line x1="${(92 * c).toFixed(1)}" y1="${(92 * si).toFixed(1)}" x2="${(115 * c).toFixed(1)}" y2="${(115 * si).toFixed(1)}" stroke="${cols[i]}" stroke-width="4.5" stroke-linecap="round"/>`;
+    s += `<line x1="${(92 * c).toFixed(1)}" y1="${(92 * si).toFixed(1)}" x2="${(115 * c).toFixed(1)}" y2="${(115 * si).toFixed(1)}" style="stroke:${cols[i]}" stroke-width="4.5" stroke-linecap="round"/>`;
   }
   return s + '</svg>';
 }
@@ -458,9 +468,9 @@ function bindProfile() {
 }
 function dayStatus(k) {
   const td = today(), s = sums(k).k, target = S.goals.kcal;
-  if (k > td) return { c: 'rgba(255,255,255,.25)', pct: 0 };
-  if (k === td) return { c: '#5fd0d6', pct: Math.min(s / target, 1) };
-  if (s <= 0) return { c: 'rgba(255,255,255,.2)', pct: 0 };
+  if (k > td) return { c: 'var(--unlit)', pct: 0 };
+  if (k === td) return { c: 'var(--accent)', pct: Math.min(s / target, 1) };
+  if (s <= 0) return { c: 'var(--unlit)', pct: 0 };
   const pct = Math.min(s / target, 1);
   if (Math.abs(s - target) <= S.margin) return { c: '#66cc85', pct };
   return { c: s > target ? '#ff6b6b' : '#ffb84d', pct };
@@ -472,7 +482,7 @@ function calendarView(host) {
   let cells = dows.map(d => `<div class="dow">${esc(d)}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= n; d++) {
     const k = `${Y}-${pad(M)}-${pad(d)}`, st = dayStatus(k), C = 2 * Math.PI * 44;
-    cells += `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" stroke="${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" stroke="${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${d}</span></button>`;
+    cells += `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" style="stroke:var(--line)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${d}</span></button>`;
   }
   host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="cal">${cells}</div><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
   host.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { const d = new Date(Y, M - 1 + +b.dataset.mn, 1); MONTH = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); });
@@ -499,8 +509,9 @@ function daySheet(day) {
 function setWeight(day, kg) { S.weights = S.weights.filter(w => w.day !== day).concat({ day, kg }); S.weights.sort((a, b) => a.day < b.day ? -1 : 1); }
 function goalsView(host) {
   host.innerHTML = `<div class="card">${[['kcal', 'kcal', 'kcal'], ['protein', t('protein') + ' (g)', 'protein'], ['carbs', t('carbs') + ' (g)', 'carbs'], ['fat', t('fat') + ' (g)', 'fat']].map(([k, label]) =>
-    `<div class="row"><div class="grow">${label}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-g="${k}" value="${S.goals[k]}" style="width:110px;text-align:right"></div>`).join('')}
-    <div class="row"><div class="grow">${t('margin')}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-margin value="${S.margin}" style="width:110px;text-align:right"></div></div><p class="muted small">${t('goalshint')}</p>`;
+    `<div class="row"><div class="grow">${label}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-g="${k}" value="${S.goals[k]}" class="numbox"></div>`).join('')}
+    <div class="row"><div class="grow">${t('margin')}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-margin value="${S.margin}" class="numbox"></div></div><p class="muted small">${t('goalshint')}</p><button class="btn" id="redo" style="width:100%;padding:14px">${t('calc')}</button>`;
+  host.querySelector('#redo').onclick = () => onboarding(true);
   host.querySelectorAll('[data-g]').forEach(i => i.onchange = () => { const v = r0(num(i.value)); if (v > 0) { S.goals[i.dataset.g] = v; save(); } });
   host.querySelector('[data-margin]').onchange = e => { S.margin = Math.max(0, r0(num(e.target.value))); save(); };
 }
@@ -513,15 +524,15 @@ function chartSVG() {
   const X = ms => L + (ws.length > 1 ? (ms - x0) / (x1 - x0) : .5) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
   const step = Math.max(1, Math.ceil((hi - lo) / 4 / 5) * 5 / 5);
-  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.14)"/><text x="${W - R + 5}" y="${y + 4}" fill="#9fb0c9" font-size="11">${Math.round(v)}</text>`; }
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${W - R + 5}" y="${y + 4}" class="gt" font-size="11">${Math.round(v)}</text>`; }
   if (ws.length > 1) {
     const ticks = Math.min(4, ws.length - 1);
-    for (let i = 0; i <= ticks; i++) { const ms = x0 + (x1 - x0) * i / ticks; s += `<text x="${X(ms)}" y="${H - 8}" fill="#9fb0c9" font-size="11" text-anchor="${i === 0 ? 'start' : i === ticks ? 'end' : 'middle'}">${new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</text>`; }
-    s += `<polyline fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" points="${ws.map(w => X(parseDay(w.day).getTime()).toFixed(1) + ',' + Y(w.kg).toFixed(1)).join(' ')}"/>`;
+    for (let i = 0; i <= ticks; i++) { const ms = x0 + (x1 - x0) * i / ticks; s += `<text x="${X(ms)}" y="${H - 8}" class="gt" font-size="11" text-anchor="${i === 0 ? 'start' : i === ticks ? 'end' : 'middle'}">${new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</text>`; }
+    s += `<polyline fill="none" class="pl" stroke-width="2.5" stroke-linejoin="round" points="${ws.map(w => X(parseDay(w.day).getTime()).toFixed(1) + ',' + Y(w.kg).toFixed(1)).join(' ')}"/>`;
   }
-  ws.forEach(w => { s += `<circle cx="${X(parseDay(w.day).getTime()).toFixed(1)}" cy="${Y(w.kg).toFixed(1)}" r="4" fill="#fff"/>`; });
-  if (S.weightGoal > 0) { const y = Y(S.weightGoal); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#5fd0d6" stroke-width="2.5" stroke-dasharray="8 5"/><text x="${W - R}" y="${y - 6}" text-anchor="end" fill="#5fd0d6" font-size="12" font-weight="600">${t('goal')} ${fmt1(S.weightGoal)} kg</text>`; }
-  if (!ws.length) s += `<text x="${W / 2}" y="${H / 2}" fill="#9fb0c9" font-size="13" text-anchor="middle">${esc(t('noweights'))}</text>`;
+  ws.forEach(w => { s += `<circle cx="${X(parseDay(w.day).getTime()).toFixed(1)}" cy="${Y(w.kg).toFixed(1)}" r="4" class="pt"/>`; });
+  if (S.weightGoal > 0) { const y = Y(S.weightGoal); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gg" stroke-width="2.5" stroke-dasharray="8 5"/><text x="${W - R}" y="${y - 6}" text-anchor="end" class="ga" font-size="12" font-weight="600">${t('goal')} ${fmt1(S.weightGoal)} kg</text>`; }
+  if (!ws.length) s += `<text x="${W / 2}" y="${H / 2}" class="gt" font-size="13" text-anchor="middle">${esc(t('noweights'))}</text>`;
   return s + '</svg>';
 }
 function evolutionView(host) {
@@ -567,8 +578,55 @@ function settingsSheet() {
   b.querySelector('#clr').onclick = () => { if (confirm(t('clearask'))) { S = DEFAULT(); save(); sh.close(); render(); } };
 }
 
+
+// ---------- Benvinguda / càlcul d'objectius ----------
+function calcGoals(p) {
+  const bmr = 10 * p.w + 6.25 * p.h - 5 * p.a + (p.sex === 'm' ? 5 : -161);
+  const tdee = bmr * [1.3, 1.5, 1.7][p.act];
+  const kcal = Math.max(1200, Math.round((tdee + { lose: -450, keep: 0, gain: 300 }[p.goal]) / 50) * 50);
+  const protein = Math.round(p.w * (p.goal === 'lose' ? 2 : 1.8)), fat = Math.round(p.w * 0.9);
+  const carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return { kcal, protein, carbs, fat };
+}
+function onboarding(redo) {
+  const P = Object.assign({ sex: 'm', act: 1, goal: 'keep', a: '', h: '', w: '' }, S.profile || {});
+  const sh = openSheet('', '', { full: true });
+  const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const draw = () => {
+    sh.body.innerHTML = `<div class="welcome">${redo ? '' : `<img class="logo" src="icon-192.png" alt="">`}<h1>${redo ? t('calc') : t('wtitle')}</h1><p class="muted">${t('wsub')}</p></div>
+      <div class="lbl">${t('yourname')}</div><input type="text" id="nm" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(S.name)}" placeholder="${t('yourname')}">
+      <div class="lbl">${t('sex')}</div>${seg('sx', [['m', t('male')], ['f', t('female')]], P.sex)}
+      <div class="field" style="gap:8px"><div style="flex:1"><div class="lbl" style="margin-top:0">${t('age')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="numeric" autocomplete="off" id="ag" value="${esc(P.a)}"></div>
+        <div style="flex:1"><div class="lbl" style="margin-top:0">${t('height')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="numeric" autocomplete="off" id="hg" value="${esc(P.h)}"></div>
+        <div style="flex:1"><div class="lbl" style="margin-top:0">${t('weightkg')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="decimal" autocomplete="off" id="wg" value="${esc(P.w)}"></div></div>
+      <div class="lbl">${t('activity')}</div>${seg('ac', [[0, t('act0')], [1, t('act1')], [2, t('act2')]], P.act)}<p class="muted small" style="margin-top:-4px">${t('actd')}</p>
+      <div class="lbl">${t('yourgoal')}</div>${seg('gl', [['lose', t('glose')], ['keep', t('gkeep')], ['gain', t('ggain')]], P.goal)}
+      <p id="err" class="red small center"></p>
+      <button class="btn primary" id="go">${t('calc')}</button>
+      ${redo ? `<p></p><button class="btn" id="skip" style="width:100%;padding:14px">${t('cancel')}</button>` : `<p></p><button class="btn" id="skip" style="width:100%;padding:14px">${t('later')}</button>`}`;
+    const grab = () => { S.name = sh.body.querySelector('#nm').value.trim(); P.a = sh.body.querySelector('#ag').value; P.h = sh.body.querySelector('#hg').value; P.w = sh.body.querySelector('#wg').value; };
+    [['sx', 'sex'], ['ac', 'act'], ['gl', 'goal']].forEach(([id, k]) => sh.body.querySelectorAll(`#${id} [data-v]`).forEach(b => b.onclick = () => { grab(); P[k] = (k === 'act' ? +b.dataset.v : b.dataset.v); draw(); }));
+    sh.body.querySelector('#skip').onclick = () => { grab(); S.onboarded = true; save(); sh.close(); render(); };
+    sh.body.querySelector('#go').onclick = () => {
+      grab();
+      const p = { sex: P.sex, act: P.act, goal: P.goal, a: num(P.a), h: num(P.h), w: num(P.w) };
+      if (p.a < 10 || p.a > 110 || p.h < 100 || p.h > 250 || p.w < 25 || p.w > 400) { sh.body.querySelector('#err').textContent = t('needdata'); return; }
+      const g = calcGoals(p);
+      sh.body.innerHTML = `<div class="welcome"><h1>${t('result')}</h1></div><div class="card center"><div class="big" style="font-size:44px;font-weight:800">${g.kcal} <span style="font-size:18px">kcal</span></div>
+        <div class="stats" style="justify-content:center"><div>${g.protein} g<span>${t('protein')}</span></div><div>${g.carbs} g<span>${t('carbs')}</span></div><div>${g.fat} g<span>${t('fat')}</span></div></div></div>
+        <p class="muted small center">${t('resulthint')}</p><button class="btn primary" id="ok">${t('start')}</button>`;
+      sh.body.querySelector('#ok').onclick = () => {
+        S.goals = g; S.profile = { sex: p.sex, act: p.act, goal: p.goal, a: p.a, h: p.h, w: p.w }; S.onboarded = true;
+        if (!S.weights.some(x => x.day === today())) setWeight(today(), p.w);
+        save(); sh.close(); render();
+      };
+    };
+  };
+  draw();
+}
+
 // ---------- Arrencada ----------
 Promise.all([fetch('foods.json').then(r => r.json()), fetch('recipes.json').then(r => r.json()), fetch('servings.json').then(r => r.json())])
-  .then(([f, r, s]) => { FOODS = f; RECIPES = r; SERV = s; document.documentElement.lang = S.lang; render(); })
+  .then(([f, r, s]) => { FOODS = f; RECIPES = r; SERV = s; document.documentElement.lang = S.lang; render(); if (!S.onboarded) onboarding(false); })
   .catch(() => { app.innerHTML = '<p class="center" style="margin-top:40vh">No s’han pogut carregar les dades.</p>'; });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

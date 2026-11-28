@@ -1,5 +1,5 @@
 // Fa que Kcalma funcioni sense connexió: guarda els fitxers de l'app.
-const CACHE = 'kcalma-v1';
+const CACHE = 'kcalma-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'foods.json', 'recipes.json', 'servings.json',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
