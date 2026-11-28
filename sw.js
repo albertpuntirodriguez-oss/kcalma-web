@@ -1,5 +1,5 @@
 // Fa que Kcalma funcioni sense connexió: guarda els fitxers de l'app.
-const CACHE = 'kcalma-v20';
+const CACHE = 'kcalma-v21';
 const BASE = ['./', 'index.html', 'style.css', 'app.js', 'foods.json', 'recipes.json', 'servings.json', 'exinfo.json', 'zxing.min.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const BODY = ['m', 'f'].flatMap(g => [1, 2, 3, 4, 5, 6, 7, 8].map(i => `body-${g}${i}.png`));
@@ -18,7 +18,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   // Primer la xarxa (per tenir sempre l'última versió); si no hi ha connexió, la còpia guardada.
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     const copy = r.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return r;

@@ -134,3 +134,7 @@ input, select, textarea, button { max-width: 100%; }
 html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 input, textarea, select { font-size: 16px; }
 .monthnav { margin-bottom: 10px; }
+
+.cal.bigweek { gap: 8px; }
+.cal.bigweek .dow { font-size: 15px; padding-bottom: 8px; }
+.cal.bigweek .day { font-size: 22px; font-weight: 600; }

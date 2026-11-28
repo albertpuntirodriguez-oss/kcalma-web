@@ -1233,8 +1233,8 @@ function dayCell(k) {
 function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
-    const days = [-3, -2, -1, 0, 1, 2, 3].map(n => addDays(today(), n));
-    host.innerHTML = `<div class="card" id="strip" style="padding:14px 12px"><div class="cal">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+    const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
+    host.innerHTML = `<div class="card" id="strip" style="padding:22px 14px 24px"><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p><p class="muted small center">Kcalma v21</p>`;
     host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
