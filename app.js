@@ -1210,7 +1210,7 @@ function viewProfile() {
 function bindProfile() {
   app.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PTAB = b.dataset.pt; render(); });
   const host = app.querySelector('#pt');
-  if (PTAB === 'goals') goalsView(host); else { host.innerHTML = '<div id="pcal"></div><h2 style="margin-top:22px">' + t('evolution') + '</h2><div id="pevo"></div>'; calendarView(host.querySelector('#pcal')); evolutionView(host.querySelector('#pevo')); }
+  if (PTAB === 'goals') goalsView(host); else { host.innerHTML = '<div id="pcal"></div><h2 style="margin-top:8px">' + t('evolution') + '</h2><div id="pevo"></div>'; calendarView(host.querySelector('#pcal')); evolutionView(host.querySelector('#pevo')); }
 }
 function dayStatus(k) {
   const td = today(), s = sums(k).k, target = targetFor(k);
@@ -1235,7 +1235,8 @@ function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
-    host.innerHTML = `<div class="card" id="strip" style="padding:18px 10px 20px"><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p><p class="muted small center">Kcalma v22</p>`;
+    host.innerHTML = `<div class="card" id="strip" style="padding:34px 4px 20px;position:relative"><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v23</p></div>`); };
     host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
@@ -1243,7 +1244,7 @@ function calendarView(host) {
   const off = (first.getDay() + 6) % 7;
   let cells = dows.map(d => `<div class="dow">${esc(d)}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= n; d++) cells += dayCell(`${Y}-${pad(M)}-${pad(d)}`);
-  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="card" style="padding:14px 12px"><div class="cal">${cells}</div></div><button class="btn" id="calclose" style="width:100%;margin-top:4px">${t('closemonth')}</button><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="card" style="padding:14px 12px"><div class="cal">${cells}</div></div><button class="btn" id="calclose" style="width:100%;margin-top:4px">${t('closemonth')}</button>`;
   host.querySelector('#calclose').onclick = () => { CALOPEN = false; calendarView(host); };
   host.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { const d = new Date(Y, M - 1 + +b.dataset.mn, 1); MONTH = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); });
   host.querySelectorAll('[data-day]').forEach(b => b.onclick = () => daySheet(b.dataset.day));
