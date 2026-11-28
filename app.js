@@ -181,6 +181,8 @@ const I = {
   equip: ['Equip', 'Equipment', 'Equipo'], musclesl: ['Músculs', 'Muscles', 'Músculos'], howto: ['Com es fa', 'How to do it', 'Cómo se hace'],
   nophoto: ['No tinc foto per a aquest exercici.', 'No photo for this exercise.', 'No tengo foto de este ejercicio.'], photocredit: ['Imatges i descripcions: Free Exercise DB (domini públic).', 'Images and descriptions: Free Exercise DB (public domain).', 'Imágenes y descripciones: Free Exercise DB (dominio público).'],
   neednet: ['Les fotos es carreguen d’internet: necessiten connexió.', 'Photos load from the internet: they need a connection.', 'Las fotos se cargan de internet: necesitan conexión.'],
+  rirl: ['RIR', 'RIR', 'RIR'], rirhint: ['Repeticions × pes (kg) · RIR = repeticions que et queden abans del fallo (0 = has arribat al límit)', 'Reps × weight (kg) · RIR = reps left in reserve before failure (0 = to failure)', 'Repeticiones × peso (kg) · RIR = repeticiones que te quedan antes del fallo (0 = al límite)'],
+  superset: ['Superserie amb el següent exercici', 'Superset with the next exercise', 'Superserie con el siguiente ejercicio'], supertag: ['Superserie', 'Superset', 'Superserie'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -967,7 +969,9 @@ const sessionsDesc = () => [...S.sessions].sort((a, b) => b.ts - a.ts);
 const setsDone = it => it.sets.filter(x => x.done);
 const sessionVolume = x => x.items.reduce((a, i) => a + i.sets.reduce((b, z) => b + (z.r || 0) * (z.kg || 0), 0), 0);
 const e1rm = (kg, r) => kg * (1 + r / 30);
-const fmtSet = z => `${z.r}×${fmt1(z.kg)} kg`;
+const fmtSet = z => `${z.r}×${fmt1(z.kg)} kg${z.rir !== undefined && z.rir !== '' && z.rir !== null ? ' · RIR ' + z.rir : ''}`;
+function normItems(items) { (items || []).forEach(it => { if (typeof it.sets === 'number') { it.sets = Array.from({ length: it.sets }, () => ({ r: it.r || 10, kg: it.kg || 0, rir: '' })); delete it.r; delete it.kg; } }); }
+function normAll() { (S.routines || []).forEach(r => normItems(r.items)); }
 function lastSets(k) { for (const x of sessionsDesc()) { const it = x.items.find(i => i.k === k); if (it && it.sets.length) return it.sets; } return null; }
 function bestKg(k, skipId) { let b = 0; S.sessions.forEach(x => { if (x.id === skipId) return; x.items.forEach(i => { if (i.k === k) i.sets.forEach(z => { if (z.kg > b) b = z.kg; }); }); }); return b; }
 
@@ -1017,25 +1021,28 @@ function exPicker(cb) {
 
 // ---------- Rutines ----------
 function routineSheet(id) {
-  const r = S.routines.find(x => x.id === id); if (!r) return;
+  const r = S.routines.find(x => x.id === id); if (!r) return; normItems(r.items);
   const sh = openSheet(r.name, '', { tall: true, onClose: render });
+  const inp = (attr, val, w, ph) => `<input type="text" inputmode="decimal" autocomplete="off" ${attr} value="${val}" ${ph ? `placeholder="${ph}"` : ''} class="numbox" style="width:${w}px!important;padding:9px 6px!important;text-align:center">`;
   const draw = () => {
-    const top = sh.el.querySelector('.sheet').scrollTop;
+    const top = sh.body.scrollTop;
     sh.body.innerHTML = `<div class="card"><input type="text" id="rn" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(r.name)}" placeholder="${t('routinename')}"></div>
+      <p class="muted small" style="margin:0 4px 10px">${t('rirhint')}</p>
       ${r.items.map((it, ix) => `<div class="card"><div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div></div><button class="red" data-rm="${ix}" style="font-size:22px">✕</button></div>
-        <div class="field" style="gap:8px"><div style="flex:1"><div class="lbl" style="margin:0 0 4px">${t('setsn')}</div><div class="step" style="justify-content:space-between"><button data-s="${ix}" data-d="-1">−</button><b style="min-width:30px">${it.sets}</b><button data-s="${ix}" data-d="1">＋</button></div></div>
-          <div style="flex:1"><div class="lbl" style="margin:0 0 4px">${t('repsn')}</div><div class="step" style="justify-content:space-between"><button data-r="${ix}" data-d="-1">−</button><b style="min-width:30px">${it.r}</b><button data-r="${ix}" data-d="1">＋</button></div></div>
-          <div style="flex:1"><div class="lbl" style="margin:0 0 4px">${t('kgn')}</div><div class="step" style="justify-content:space-between"><button data-k="${ix}" data-d="-2.5">−</button><b style="min-width:42px">${fmt1(it.kg)}</b><button data-k="${ix}" data-d="2.5">＋</button></div></div></div></div>`).join('')}
+        ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:20px">${si + 1}</span>${inp(`data-rv="${ix}.${si}.r"`, z.r, 58)}<span>×</span>${inp(`data-rv="${ix}.${si}.kg"`, z.kg, 76)}<span class="muted small">kg</span>${inp(`data-rv="${ix}.${si}.rir"`, z.rir === undefined || z.rir === null ? '' : z.rir, 54, t('rirl'))}</div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-radd="${ix}">${t('addset')}</button><button class="btn small" data-rrm="${ix}">${t('rmset')}</button></div>
+        ${ix < r.items.length - 1 ? `<label class="row" style="border:0;padding:12px 0 0"><span class="grow">${t('superset')}</span><input type="checkbox" data-ss="${ix}" ${it.ss ? 'checked' : ''} style="width:26px;height:26px"></label>` : ''}</div>`).join('')}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
       <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${t('start')}</button><p></p><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
-    sh.el.querySelector('.sheet').scrollTop = top;
+    sh.body.scrollTop = top;
     sh.body.querySelector('#rn').onchange = e => { r.name = e.target.value.trim() || r.name; save(); };
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
     sh.body.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { r.items.splice(+b.dataset.rm, 1); save(); draw(); });
-    sh.body.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.s]; it.sets = Math.max(1, Math.min(12, it.sets + +b.dataset.d)); save(); draw(); });
-    sh.body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.r]; it.r = Math.max(1, Math.min(100, it.r + +b.dataset.d)); save(); draw(); });
-    sh.body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.k]; it.kg = Math.max(0, Math.round((it.kg + +b.dataset.d) * 10) / 10); save(); draw(); });
-    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { r.items.push(Object.assign(ex, { sets: 3, r: 10, kg: 0 })); save(); draw(); });
+    sh.body.querySelectorAll('[data-rv]').forEach(i => i.oninput = () => { const [a, c, f] = i.dataset.rv.split('.'); r.items[+a].sets[+c][f] = f === 'rir' ? (i.value.trim() === '' ? '' : num(i.value)) : num(i.value); save(); });
+    sh.body.querySelectorAll('[data-radd]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.radd], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0, rir: '' }; it.sets.push({ r: l.r, kg: l.kg, rir: l.rir }); save(); draw(); });
+    sh.body.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.rrm]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
+    sh.body.querySelectorAll('[data-ss]').forEach(b => b.onchange = () => { r.items[+b.dataset.ss].ss = b.checked; save(); });
+    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { r.items.push(Object.assign(ex, { sets: [0, 1, 2].map(() => ({ r: 10, kg: 0, rir: '' })), ss: false })); save(); draw(); });
     sh.body.querySelector('#go').onclick = () => { sh.close(); startSession(r); };
     sh.body.querySelector('#del').onclick = () => { if (confirm(t('delroutine') + '?')) { S.routines = S.routines.filter(x => x.id !== id); save(); sh.close(); } };
   };
@@ -1045,8 +1052,9 @@ function routineSheet(id) {
 // ---------- Entrenament en curs ----------
 function startSession(routine) {
   if (S.draft && !confirm(t('resume') + ': ' + S.draft.name + '. ' + t('discardask'))) { sessionSheet(); return; }
+  if (routine) normItems(routine.items);
   S.draft = { id: uid(), start: Date.now(), name: routine ? routine.name : t('freeworkout'), routineId: routine ? routine.id : null,
-    items: routine ? routine.items.map(it => ({ k: it.k, m: it.m, n: it.n, sets: Array.from({ length: it.sets }, (_, i) => { const ls = lastSets(it.k), l = ls && (ls[i] || ls[ls.length - 1]); return { r: l ? l.r : it.r, kg: l ? l.kg : it.kg, done: false }; }) })) : [] };
+    items: routine ? routine.items.map(it => ({ k: it.k, m: it.m, n: it.n, ss: !!it.ss, sets: it.sets.map((z, i) => { const ls = lastSets(it.k), l = ls && (ls[i] || ls[ls.length - 1]); return { r: z.r || (l ? l.r : 10), kg: z.kg > 0 ? z.kg : (l ? l.kg : 0), rir: z.rir === undefined || z.rir === null ? '' : z.rir, done: false }; }) })) : [] };
   save(); sessionSheet();
 }
 let AUDIO = null;
@@ -1057,35 +1065,36 @@ function sessionSheet() {
   const sh = openSheet(d.name, '', { tall: true, onClose: () => { clearInterval(iv); render(); } });
   const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
   const draw = () => {
-    const top = sh.el.querySelector('.sheet').scrollTop;
+    const top = sh.body.scrollTop;
     sh.body.innerHTML = `<div class="muted small center" id="el" style="margin-bottom:8px"></div>
-      ${d.items.map((it, ix) => { const ls = lastSets(it.k); return `<div class="card"><div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}${ls ? ` · ${t('lasttime')}: ${ls.map(fmtSet).join(', ')}` : ''}</div></div><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
-        ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:48px">${t('setn')} ${si + 1}</span>
-          <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.r" value="${z.r}" class="numbox" style="width:70px!important"><span>×</span>
-          <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.kg" value="${z.kg}" class="numbox" style="width:84px!important"><span class="muted small">kg</span>
-          <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:46px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
+      ${d.items.map((it, ix) => { const ls = lastSets(it.k); const linkedPrev = ix > 0 && d.items[ix - 1].ss; return `${linkedPrev ? '' : ''}<div class="card" style="${linkedPrev ? 'margin-top:-8px;border-top-left-radius:8px;border-top-right-radius:8px;' : ''}${it.ss ? 'border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:6px;' : ''}${it.ss || linkedPrev ? 'border:1.5px solid var(--accent);' : ''}">${it.ss || linkedPrev ? `<div class="small brand bold" style="margin-bottom:6px">${t('supertag')} ${it.ss && !linkedPrev ? '⌄' : linkedPrev && it.ss ? '⌃⌄' : '⌃'}</div>` : ''}<div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}${ls ? ` · ${t('lasttime')}: ${ls.map(fmtSet).join(', ')}` : ''}</div></div><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
+        ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:18px">${si + 1}</span>
+          <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.r" value="${z.r}" class="numbox" style="width:56px!important;padding:9px 6px!important;text-align:center"><span>×</span>
+          <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.kg" value="${z.kg}" class="numbox" style="width:72px!important;padding:9px 6px!important;text-align:center"><span class="muted small">kg</span>
+          <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.rir" value="${z.rir === undefined || z.rir === null ? '' : z.rir}" placeholder="${t('rirl')}" class="numbox" style="width:50px!important;padding:9px 4px!important;text-align:center">
+          <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:42px;padding:9px 10px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-addset="${ix}">${t('addset')}</button><button class="btn small" data-rmset="${ix}">${t('rmset')}</button></div></div>`; }).join('')}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
       <button class="btn primary" id="fin">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
       <div id="restbar" style="position:sticky;bottom:-8px;margin-top:14px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
         ${[60, 90, 120, 180].map(x => `<button class="chip ${S.restSec === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}<button class="btn small" id="rstop" style="margin-left:auto">${t('stoprest')}</button></div>`;
-    sh.el.querySelector('.sheet').scrollTop = top;
+    sh.body.scrollTop = top;
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
-    sh.body.querySelectorAll('[data-v]').forEach(i => i.oninput = () => { const [a, b, f] = i.dataset.v.split('.'); d.items[+a].sets[+b][f] = num(i.value); save(); });
+    sh.body.querySelectorAll('[data-v]').forEach(i => i.oninput = () => { const [a, b, f] = i.dataset.v.split('.'); d.items[+a].sets[+b][f] = f === 'rir' ? (i.value.trim() === '' ? '' : num(i.value)) : num(i.value); save(); });
     sh.body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { const [a, c] = b.dataset.done.split('.').map(Number), z = d.items[a].sets[c]; z.done = !z.done; save();
-      b.style.background = z.done ? 'var(--accent)' : ''; b.style.color = z.done ? 'var(--accent-text)' : ''; if (z.done) { restEnd = Date.now() + S.restSec * 1000; restOver = 0; beepPrime(); } });
-    sh.body.querySelectorAll('[data-addset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.addset], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; it.sets.push({ r: l.r, kg: l.kg, done: false }); save(); draw(); });
+      b.style.background = z.done ? 'var(--accent)' : ''; b.style.color = z.done ? 'var(--accent-text)' : ''; if (z.done && !d.items[a].ss) { restEnd = Date.now() + S.restSec * 1000; restOver = 0; beepPrime(); } });
+    sh.body.querySelectorAll('[data-addset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.addset], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; it.sets.push({ r: l.r, kg: l.kg, rir: '', done: false }); save(); draw(); });
     sh.body.querySelectorAll('[data-rmset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rmset]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-rmx]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.rmx, 1); save(); draw(); });
     sh.body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { S.restSec = +b.dataset.rs; restEnd = Date.now() + S.restSec * 1000; restOver = 0; save(); beepPrime(); sh.body.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', +x.dataset.rs === S.restSec)); });
     sh.body.querySelector('#rstop').onclick = () => { restEnd = 0; restOver = 0; };
-    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { const l = lastSets(ex.k); d.items.push(Object.assign(ex, { sets: [0, 1, 2].map(i => { const z = l && (l[i] || l[l.length - 1]); return { r: z ? z.r : 10, kg: z ? z.kg : 0, done: false }; }) })); save(); draw(); });
+    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { const l = lastSets(ex.k); d.items.push(Object.assign(ex, { sets: [0, 1, 2].map(i => { const z = l && (l[i] || l[l.length - 1]); return { r: z ? z.r : 10, kg: z ? z.kg : 0, rir: '', done: false }; }) })); save(); draw(); });
     sh.body.querySelector('#fin').onclick = finish;
     sh.body.querySelector('#disc').onclick = () => { if (confirm(t('discardask'))) { S.draft = null; save(); sh.close(); } };
   };
   const beepPrime = () => { try { AUDIO = AUDIO || new (window.AudioContext || window.webkitAudioContext)(); if (AUDIO.state === 'suspended') AUDIO.resume(); } catch (e) {} };
   const finish = () => {
-    const items = d.items.map(it => ({ k: it.k, m: it.m, n: exLabel(it), sets: it.sets.filter(z => z.done).map(z => ({ r: z.r || 0, kg: z.kg || 0 })) })).filter(it => it.sets.length);
+    const items = d.items.map(it => ({ k: it.k, m: it.m, n: exLabel(it), ss: !!it.ss, sets: it.sets.filter(z => z.done).map(z => { const o = { r: z.r || 0, kg: z.kg || 0 }; if (z.rir !== '' && z.rir !== undefined && z.rir !== null) o.rir = z.rir; return o; }) })).filter(it => it.sets.length);
     if (!items.length) { alert(t('nosets')); return; }
     const sid = d.id, prs = [];
     items.forEach(it => { const best = Math.max(...it.sets.map(z => z.kg)), prev = bestKg(it.k, sid); if (best > 0 && best > prev) { it.pr = true; prs.push(`${it.n}: ${fmt1(best)} kg`); } });
@@ -1110,7 +1119,7 @@ function sessionSheet() {
 function sessionDetail(id) {
   const x = S.sessions.find(z => z.id === id); if (!x) return;
   const sh = openSheet(x.name, `<p class="muted center">${parseDay(x.day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ${x.minutes} min · ${r0(sessionVolume(x))} kg</p>
-    ${x.items.map(it => `<div class="card"><div class="bold">${esc(it.n)} ${it.pr ? '🏆' : ''}</div><div class="muted small">${esc(mname(it.m))}</div>${it.sets.map((z, i) => `<div class="row small"><div class="grow">${t('setn')} ${i + 1}</div><div>${fmtSet(z)}</div></div>`).join('')}</div>`).join('')}
+    ${x.items.map(it => `<div class="card"><div class="bold">${esc(it.n)} ${it.pr ? '🏆' : ''}${it.ss ? ` <span class="small brand">· ${t('supertag')}</span>` : ''}</div><div class="muted small">${esc(mname(it.m))}</div>${it.sets.map((z, i) => `<div class="row small"><div class="grow">${t('setn')} ${i + 1}</div><div>${fmtSet(z)}</div></div>`).join('')}</div>`).join('')}
     <button class="btn danger" id="del" style="width:100%">${t('delete')}</button>`, { onClose: render });
   sh.body.querySelector('#del').onclick = () => { if (confirm(t('delete') + '?')) { S.sessions = S.sessions.filter(z => z.id !== id); save(); sh.close(); } };
 }
@@ -1523,6 +1532,6 @@ function onboarding(redo) {
 
 // ---------- Arrencada ----------
 Promise.all([fetch('foods.json').then(r => r.json()), fetch('recipes.json').then(r => r.json()), fetch('servings.json').then(r => r.json())])
-  .then(([f, r, s]) => { FOODS = f; RECIPES = r; SERV = s; document.documentElement.lang = S.lang; render(); if (!S.onboarded) onboarding(false); })
+  .then(([f, r, s]) => { FOODS = f; RECIPES = r; SERV = s; normAll(); document.documentElement.lang = S.lang; render(); if (!S.onboarded) onboarding(false); })
   .catch(() => { app.innerHTML = '<p class="center" style="margin-top:40vh">No s’han pogut carregar les dades.</p>'; });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
