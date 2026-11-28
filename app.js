@@ -186,6 +186,8 @@ const I = {
   showmacros: ['Mostra proteïna, hidrats, greixos i marge', 'Show protein, carbs, fat and margin', 'Mostrar proteína, hidratos, grasas y margen'],
   trainday: ['Entrenament', 'Workout', 'Entrenamiento'], trainnone: ['Cap (descans)', 'None (rest day)', 'Ninguno (descanso)'], trainmk: ['Crea una rutina a la pestanya Exercici per poder-la triar aquí.', 'Create a routine in the Exercise tab to pick it here.', 'Crea una rutina en la pestaña Ejercicio para poder elegirla aquí.'],
   trainstart: ['Inicia', 'Start', 'Iniciar'], traincont: ['Continua', 'Continue', 'Continuar'], traintoday: ['Entrenament d’avui', 'Today’s workout', 'Entrenamiento de hoy'], traindone: ['Entrenament fet', 'Workout done', 'Entrenamiento hecho'], trainhint: ['Inicia i et va demanant pes i repeticions de cada sèrie, amb cronòmetre de descans.', 'Start and it asks the weight and reps of each set, with a rest timer.', 'Inicia y te pide peso y repeticiones de cada serie, con cronómetro de descanso.'],
+  openmonth: ['Toca per veure tot el mes', 'Tap to see the whole month', 'Toca para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
+  tapchart: ['Toca la gràfica per veure el detall', 'Tap the chart for details', 'Toca la gráfica para ver el detalle'], wdetail: ['Detall del pes', 'Weight details', 'Detalle del peso'], nowd: ['Encara no hi ha cap pes', 'No weights yet', 'Aún no hay ningún peso'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -1223,16 +1225,25 @@ function dayStatus(k) {
   if (g === null) red = over; else if (isLoss(g)) red = over; else if (g === 3) red = !over; else red = true;
   return { c: red ? '#ff6b6b' : '#ffb84d', pct };
 }
+let CALOPEN = false;
+function dayCell(k) {
+  const st = dayStatus(k), C = 2 * Math.PI * 44;
+  return `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" style="stroke:var(--line)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${+k.slice(8)}</span></button>`;
+}
 function calendarView(host) {
+  const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
+  if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
+    const days = [-3, -2, -1, 0, 1, 2, 3].map(n => addDays(today(), n));
+    host.innerHTML = `<div class="card" id="strip" style="padding:14px 12px"><div class="cal">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+    host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
+    return;
+  }
   const [Y, M] = MONTH.split('-').map(Number), first = new Date(Y, M - 1, 1), n = new Date(Y, M, 0).getDate();
   const off = (first.getDay() + 6) % 7;
-  const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   let cells = dows.map(d => `<div class="dow">${esc(d)}</div>`).join('') + '<div></div>'.repeat(off);
-  for (let d = 1; d <= n; d++) {
-    const k = `${Y}-${pad(M)}-${pad(d)}`, st = dayStatus(k), C = 2 * Math.PI * 44;
-    cells += `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" style="stroke:var(--line)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${d}</span></button>`;
-  }
-  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="card" style="padding:14px 12px"><div class="cal">${cells}</div></div><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+  for (let d = 1; d <= n; d++) cells += dayCell(`${Y}-${pad(M)}-${pad(d)}`);
+  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="card" style="padding:14px 12px"><div class="cal">${cells}</div></div><button class="btn" id="calclose" style="width:100%;margin-top:4px">${t('closemonth')}</button><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+  host.querySelector('#calclose').onclick = () => { CALOPEN = false; calendarView(host); };
   host.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { const d = new Date(Y, M - 1 + +b.dataset.mn, 1); MONTH = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); });
   host.querySelectorAll('[data-day]').forEach(b => b.onclick = () => daySheet(b.dataset.day));
 }
@@ -1383,21 +1394,29 @@ function goalPaceHTML() {
   return `<p class="muted small">${t(kc < 0 ? 'wglose' : 'wggain', fmt1(Math.abs(kgw)), r0(Math.abs(kc)))}</p>${fast ? `<p class="amber small">${t('wgfast')}</p>` : ''}`;
 }
 function evolutionView(host) {
-  const hist = [...S.weights].sort((a, b) => a.day < b.day ? 1 : -1).slice(0, 12);
-  host.innerHTML = `${weekSummaryHTML()}<div class="card">${chartSVG()}${S.weights.length > 2 ? `<p class="muted small center" style="margin:4px 0 0">${t('mavg')}</p>` : ''}</div>${milestoneHTML()}
+  host.innerHTML = `${weekSummaryHTML()}<div class="card" id="wchart">${chartSVG()}${S.weights.length > 2 ? `<p class="muted small center" style="margin:4px 0 0">${t('mavg')}</p>` : ''}<p class="muted small center" style="margin:4px 0 0">${t('tapchart')}</p></div>${milestoneHTML()}
     <div class="card"><div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="nw" placeholder="${t('weighttoday')}"><span>kg</span><button class="btn" id="nws">${t('save')}</button></div>
     <div class="field" style="margin-top:10px"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="gw" placeholder="${t('goalweight')}" value="${S.weightGoal > 0 ? S.weightGoal : ''}"><span>kg</span></div>
     ${S.weightGoal > 0 ? `<div class="row" style="border:0;margin-top:6px"><div class="grow">${t('wgdate')}</div><input type="checkbox" id="gdon" ${S.weightGoalDate ? 'checked' : ''} style="width:26px;height:26px"></div>
       ${S.weightGoalDate ? `<div class="field"><span class="muted small" style="white-space:nowrap">${t('wgwhen')}</span><input type="date" id="gdate" value="${S.weightGoalDate}" min="${today()}"></div>${goalPaceHTML()}` : ''}` : ''}</div>
     <div class="card"><button class="row" style="width:100%;border:0" data-bf><span class="grow">${t('bodyfat')}${S.bodyfat.length ? `<div class="muted small">${fmt1(S.bodyfat.slice().sort((a, b) => a.day < b.day ? 1 : -1)[0].pct)} %</div>` : ''}</span><span class="muted">›</span></button></div>
     <div class="card"><button class="row" style="width:100%;border:0" data-pp><span class="grow">${t('pphotos')}<div class="muted small">${S.pphotos.length}</div></span><span class="muted">›</span></button></div>
-    ${hist.length ? `<h2>${t('history')}</h2><div class="card">${hist.map(w => `<div class="row"><div class="grow">${parseDay(w.day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}</div><div>${fmt1(w.kg)} kg</div><button class="red" data-dw="${w.day}">✕</button></div>`).join('')}</div>` : ''}`;
+`;
+  host.querySelector('#wchart').onclick = weightDetailSheet;
   host.querySelector('#nws').onclick = () => { const v = num(host.querySelector('#nw').value); if (v > 20 && v < 400) mutate(null, () => setWeight(today(), v)); };
   host.querySelector('[data-bf]').onclick = bodyFatSheet; host.querySelector('[data-pp]').onclick = progressPhotosSheet;
   const gdon = host.querySelector('#gdon'); if (gdon) gdon.onchange = e => { S.weightGoalDate = e.target.checked ? addDays(today(), 90) : ''; save(); render(); };
   const gd = host.querySelector('#gdate'); if (gd) gd.onchange = e => { if (e.target.value) { S.weightGoalDate = e.target.value; save(); render(); } };
   host.querySelector('#gw').onchange = e => { S.weightGoal = Math.min(Math.max(num(e.target.value), 0), 250); save(); render(); };
-  host.querySelectorAll('[data-dw]').forEach(b => b.onclick = () => mutate(t('deleted'), () => { S.weights = S.weights.filter(w => w.day !== b.dataset.dw); }));
+}
+function weightDetailSheet() {
+  const sh = openSheet(t('wdetail'), '', { tall: true, onClose: render });
+  const draw = () => {
+    const asc = [...S.weights].sort((a, b) => a.day < b.day ? -1 : 1), list = asc.slice().reverse();
+    sh.body.innerHTML = `<div class="card">${chartSVG()}</div>` + (list.length ? `<div class="card">${list.map((w, i) => { const prev = list[i + 1], dl = prev ? w.kg - prev.kg : null; return `<div class="row"><div class="grow">${parseDay(w.day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}</div>${dl !== null ? `<div class="small ${dl > 0 ? 'amber' : dl < 0 ? 'brand' : 'muted'}">${dl > 0 ? '+' : ''}${fmt1(dl)}</div>` : ''}<div class="bold" style="min-width:70px;text-align:right">${fmt1(w.kg)} kg</div><button class="red" data-dw="${w.day}">✕</button></div>`; }).join('')}</div>` : `<p class="muted center">${t('nowd')}</p>`);
+    sh.body.querySelectorAll('[data-dw]').forEach(b => b.onclick = () => { S.weights = S.weights.filter(w => w.day !== b.dataset.dw); save(); draw(); });
+  };
+  draw();
 }
 
 // --- Configuració ---
