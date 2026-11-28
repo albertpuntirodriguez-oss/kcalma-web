@@ -188,6 +188,7 @@ const I = {
   trainstart: ['Inicia', 'Start', 'Iniciar'], traincont: ['Continua', 'Continue', 'Continuar'], traintoday: ['Entrenament d’avui', 'Today’s workout', 'Entrenamiento de hoy'], traindone: ['Entrenament fet', 'Workout done', 'Entrenamiento hecho'], trainhint: ['Inicia i et va demanant pes i repeticions de cada sèrie, amb cronòmetre de descans.', 'Start and it asks the weight and reps of each set, with a rest timer.', 'Inicia y te pide peso y repeticiones de cada serie, con cronómetro de descanso.'],
   openmonth: ['Toca per veure tot el mes', 'Tap to see the whole month', 'Toca para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
   tapchart: ['Toca la gràfica per veure el detall', 'Tap the chart for details', 'Toca la gráfica para ver el detalle'], wdetail: ['Detall del pes', 'Weight details', 'Detalle del peso'], nowd: ['Encara no hi ha cap pes', 'No weights yet', 'Aún no hay ningún peso'],
+  progtab: ['Progrés', 'Progress', 'Progreso'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -1204,12 +1205,12 @@ function workoutSheet() {
 
 // --- Perfil ---
 function viewProfile() {
-  return `<h1>${t('profile')}</h1><div class="seg">${['calendar', 'goals', 'evolution'].map(k => `<button data-pt="${k}" class="${PTAB === k ? 'on' : ''}">${t(k)}</button>`).join('')}</div><div id="pt"></div>`;
+  return `<h1>${t('profile')}</h1><div class="seg">${['calendar', 'goals'].map(k => `<button data-pt="${k}" class="${PTAB === k ? 'on' : ''}">${t(k === 'calendar' ? 'progtab' : k)}</button>`).join('')}</div><div id="pt"></div>`;
 }
 function bindProfile() {
   app.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PTAB = b.dataset.pt; render(); });
   const host = app.querySelector('#pt');
-  if (PTAB === 'calendar') calendarView(host); else if (PTAB === 'goals') goalsView(host); else evolutionView(host);
+  if (PTAB === 'goals') goalsView(host); else { host.innerHTML = '<div id="pcal"></div><h2 style="margin-top:22px">' + t('evolution') + '</h2><div id="pevo"></div>'; calendarView(host.querySelector('#pcal')); evolutionView(host.querySelector('#pevo')); }
 }
 function dayStatus(k) {
   const td = today(), s = sums(k).k, target = targetFor(k);
@@ -1234,7 +1235,7 @@ function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
-    host.innerHTML = `<div class="card" id="strip" style="padding:22px 14px 24px"><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p><p class="muted small center">Kcalma v21</p>`;
+    host.innerHTML = `<div class="card" id="strip" style="padding:18px 10px 20px"><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div><p class="muted small center">${t('openmonth')}</p><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p><p class="muted small center">Kcalma v22</p>`;
     host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
