@@ -1,16 +1,22 @@
 // Fa que Kcalma funcioni sense connexió: guarda els fitxers de l'app.
-const CACHE = 'kcalma-v2';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'foods.json', 'recipes.json', 'servings.json',
+const CACHE = 'kcalma-v13';
+const BASE = ['./', 'index.html', 'style.css', 'app.js', 'foods.json', 'recipes.json', 'servings.json', 'exinfo.json', 'zxing.min.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-
+const BODY = ['m', 'f'].flatMap(g => [1, 2, 3, 4, 5, 6, 7, 8].map(i => `body-${g}${i}.png`));
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.addAll(BASE);                                   // l'app: obligatori
+    // fotos dels exercicis i siluetes: es guarden totes perquè es vegin sense connexió (si alguna falla, no passa res)
+    let info = {}; try { info = await (await fetch('exinfo.json')).json(); } catch (e) {}
+    const imgs = Object.keys(info).filter(k => info[k].i).flatMap(k => [`ex-${k}-0.jpg`, `ex-${k}-1.jpg`]);
+    await Promise.allSettled(BODY.concat(imgs).map(u => c.add(u)));
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   // Primer la xarxa (per tenir sempre l'última versió); si no hi ha connexió, la còpia guardada.
   e.respondWith(fetch(e.request).then(r => {
     const copy = r.clone();

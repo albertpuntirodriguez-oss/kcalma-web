@@ -102,3 +102,20 @@ input::placeholder { color: var(--muted); }
 .logo { width: 84px; height: 84px; border-radius: 20px; display: block; margin: 8px auto 12px; }
 .chart .gl { stroke: var(--line); } .chart .gt { fill: var(--muted); } .chart .pl { stroke: var(--text); }
 .chart .pt { fill: var(--text); } .chart .gg { stroke: var(--accent); } .chart .ga { fill: var(--accent); }
+
+.step { display: flex; align-items: center; gap: 4px; background: var(--card2); border-radius: 12px; padding: 3px; }
+.step button { width: 38px; height: 34px; text-align: center; font-size: 22px; border-radius: 9px; }
+.step button:active { background: var(--seg-on); }
+.step b { min-width: 64px; text-align: center; font-size: 15px; }
+.bodies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bodyc { background: var(--card); border: 2px solid transparent; border-radius: 12px; padding: 6px 2px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.bodyc.on { border-color: var(--accent); background: var(--card2); }
+.bodyc img { width: 100%; height: 96px; object-fit: contain; background: #fff; border-radius: 8px; }
+.bodyc b { font-size: 13px; } .bodyc span { font-size: 11px; color: var(--muted); line-height: 1.15; }
+
+:root { --planned: rgba(255,255,255,.75); }
+@media (prefers-color-scheme: light) { :root { --planned: rgba(0,0,0,.5); } }
+
+.chart .ma { stroke: var(--amber); }
+.progress { height: 10px; background: var(--bar); border-radius: 8px; overflow: hidden; margin: 8px 0; } .progress i { display: block; height: 100%; background: var(--accent); }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .pgrid img { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; background: var(--ov); }
