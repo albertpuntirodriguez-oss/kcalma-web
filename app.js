@@ -183,6 +183,7 @@ const I = {
   neednet: ['Les fotos es carreguen d’internet: necessiten connexió.', 'Photos load from the internet: they need a connection.', 'Las fotos se cargan de internet: necesitan conexión.'],
   rirl: ['RIR', 'RIR', 'RIR'], rirhint: ['Repeticions × pes (kg) · RIR = repeticions que et queden abans del fallo (0 = has arribat al límit)', 'Reps × weight (kg) · RIR = reps left in reserve before failure (0 = to failure)', 'Repeticiones × peso (kg) · RIR = repeticiones que te quedan antes del fallo (0 = al límite)'],
   superset: ['Superserie amb el següent exercici', 'Superset with the next exercise', 'Superserie con el siguiente ejercicio'], supertag: ['Superserie', 'Superset', 'Superserie'],
+  showmacros: ['Mostra proteïna, hidrats, greixos i marge', 'Show protein, carbs, fat and margin', 'Mostrar proteína, hidratos, grasas y margen'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -315,7 +316,7 @@ function toast(msg, withUndo) {
   el.innerHTML = `<span>${esc(msg)}</span>${withUndo ? `<button id="undoBtn">${t('undo')}</button>` : ''}`;
   el.classList.remove('hidden');
   if (withUndo) document.getElementById('undoBtn').onclick = () => { S = JSON.parse(undoSnap); save(); el.classList.add('hidden'); undoSnap = null; renderAll(); };
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 6000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), withUndo ? 6000 : 1800);
 }
 function mutate(label, fn) { fn(); save(); renderAll(); }
 
@@ -374,13 +375,8 @@ function actionSheet(title, actions) {
   const sh = openSheet(title, `<div class="actions">${actions.map((a, i) => `<button class="btn ${a.danger ? 'danger' : ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div>`);
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { sh.close(); actions[+b.dataset.i].run(); } });
 }
-// botó "Fet" per tancar el teclat
-const doneBtn = document.createElement('button');
-doneBtn.className = 'btn'; doneBtn.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:var(--card2);display:none';
-document.body.appendChild(doneBtn);
-doneBtn.onclick = () => document.activeElement && document.activeElement.blur();
-document.addEventListener('focusin', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) { doneBtn.textContent = t('done'); doneBtn.style.display = 'block'; } });
-document.addEventListener('focusout', () => { setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) doneBtn.style.display = 'none'; }, 50); });
+// tocar fora d'un camp tanca el teclat (sense botó flotant)
+document.addEventListener('touchstart', e => { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName) && !e.target.closest('input,textarea,button,label')) ae.blur(); }, { passive: true });
 
 // ---------- Selector d'aliments ----------
 class Picker {
@@ -1223,7 +1219,7 @@ function calendarView(host) {
     const k = `${Y}-${pad(M)}-${pad(d)}`, st = dayStatus(k), C = 2 * Math.PI * 44;
     cells += `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" style="stroke:var(--line)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${d}</span></button>`;
   }
-  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="cal">${cells}</div><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
+  host.innerHTML = `<div class="monthnav"><button data-mn="-1">‹</button><span>${esc(first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</span><button data-mn="1">›</button></div><div class="card" style="padding:14px 12px"><div class="cal">${cells}</div></div><p class="muted small center" style="margin-top:16px">${t('goalshint')}</p>`;
   host.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { const d = new Date(Y, M - 1 + +b.dataset.mn, 1); MONTH = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); });
   host.querySelectorAll('[data-day]').forEach(b => b.onclick = () => daySheet(b.dataset.day));
 }
@@ -1266,10 +1262,11 @@ function goalsView(host) {
   const own = GSEL >= 0 && S.week && S.week[GSEL];
   const cur = GSEL < 0 ? S.goals : (own || S.goals);
   host.innerHTML = `<div class="chips"><button class="chip ${GSEL < 0 ? 'on' : ''}" data-gs="-1">${t('general')}</button>${dows.map((d, i) => `<button class="chip ${GSEL === i ? 'on' : ''}" data-gs="${i}">${esc(d)}</button>`).join('')}</div>
-    <div class="card">${GSEL >= 0 && !own ? `<p class="muted small" style="margin:0 0 6px">${t('samegen')}</p>` : ''}${[['kcal', 'kcal'], ['protein', t('protein') + ' (g)'], ['carbs', t('carbs') + ' (g)'], ['fat', t('fat') + ' (g)']].map(([k, label]) =>
+    <div class="card">${GSEL >= 0 && !own ? `<p class="muted small" style="margin:0 0 6px">${t('samegen')}</p>` : ''}${[['kcal', 'kcal'], ['protein', t('protein') + ' (g)'], ['carbs', t('carbs') + ' (g)'], ['fat', t('fat') + ' (g)']].filter(([k]) => k === 'kcal' || !S.hideMacros).map(([k, label]) =>
     `<div class="row"><div class="grow">${label}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-g="${k}" value="${cur[k]}" class="numbox"></div>`).join('')}
     ${own ? `<button class="row" style="width:100%" id="wkreset"><span class="grow brand">${t('reset')}</span></button>` : ''}
-    <div class="row"><div class="grow">${t('margin')}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-margin value="${S.margin}" class="numbox"></div></div><p class="muted small">${t('weekhint')}</p><p class="muted small">${t('goalshint')}</p><button class="btn" id="redo" style="width:100%;padding:14px">${t('plan')}</button>`;
+    ${S.hideMacros ? '' : `<div class="row"><div class="grow">${t('margin')}</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" data-margin value="${S.margin}" class="numbox"></div>`}
+    <label class="row" style="border:0"><span class="grow">${t('showmacros')}</span><input type="checkbox" id="shm" ${S.hideMacros ? '' : 'checked'} style="width:26px;height:26px"></label></div><p class="muted small">${t('weekhint')}</p><p class="muted small">${t('goalshint')}</p><button class="btn" id="redo" style="width:100%;padding:14px">${t('plan')}</button>`;
   host.querySelector('#redo').onclick = () => onboarding(true);
   host.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { GSEL = +b.dataset.gs; goalsView(host); });
   const rs = host.querySelector('#wkreset'); if (rs) rs.onclick = () => { S.week[GSEL] = null; save(); goalsView(host); };
@@ -1279,7 +1276,8 @@ function goalsView(host) {
     if (GSEL < 0) S.goals = g; else { S.week = S.week || Array(7).fill(null); S.week[GSEL] = g; }
     save(); goalsView(host);
   });
-  host.querySelector('[data-margin]').onchange = e => { S.margin = Math.max(0, r0(num(e.target.value))); save(); };
+  const mg = host.querySelector('[data-margin]'); if (mg) mg.onchange = e => { S.margin = Math.max(0, r0(num(e.target.value))); save(); };
+  host.querySelector('#shm').onchange = e => { S.hideMacros = !e.target.checked; save(); goalsView(host); };
 }
 function chartSVG() {
   const ws = [...S.weights].sort((a, b) => a.day < b.day ? -1 : 1);
@@ -1535,3 +1533,7 @@ Promise.all([fetch('foods.json').then(r => r.json()), fetch('recipes.json').then
   .then(([f, r, s]) => { FOODS = f; RECIPES = r; SERV = s; normAll(); document.documentElement.lang = S.lang; render(); if (!S.onboarded) onboarding(false); })
   .catch(() => { app.innerHTML = '<p class="center" style="margin-top:40vh">No s’han pogut carregar les dades.</p>'; });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// "Desat": confirmació visible quan es desa alguna cosa
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-g], [data-margin], #rn, #nw, #w, #gdate, #nm2')) toast('✓ ' + t('saved')); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.textContent.trim() === t('save')) setTimeout(() => toast('✓ ' + t('saved')), 50); }, true);
