@@ -219,12 +219,13 @@ const I = {
   exlibrary: ['Biblioteca d’exercicis', 'Exercise library', 'Biblioteca de ejercicios'], exlibraryh: ['Mira com es fa cada exercici, amb fotos i la màquina.', 'See how each exercise is done, with photos and equipment.', 'Mira cómo se hace cada ejercicio, con fotos y la máquina.'],
   nofavh: ['Encara no tens favorits. Cerca un aliment o entra a Categories i toca l’estrella ☆ per afegir-lo aquí.', 'No favourites yet. Search a food or open Categories and tap the star ☆ to add it here.', 'Aún no tienes favoritos. Busca un alimento o entra en Categorías y toca la estrella ☆ para añadirlo aquí.'],
   impdiet: ['Importa una dieta', 'Import a diet', 'Importar una dieta'], impdieth: ['Carrega el fitxer de la dieta (.json) o enganxa’n el text. Els àpats es planifiquen al calendari i la llista de la compra s’omple sola.', 'Load the diet file (.json) or paste its text. Meals are planned in the calendar and the shopping list fills itself.', 'Carga el archivo de la dieta (.json) o pega su texto. Las comidas se planifican en el calendario y la lista de la compra se rellena sola.'], pickfile: ['Tria el fitxer', 'Choose file', 'Elegir archivo'], pastediet: ['…o enganxa aquí el text de la dieta', '…or paste the diet text here', '…o pega aquí el texto de la dieta'], dietstart: ['Comença el dia', 'Start on', 'Empieza el día'], dietweeks: ['Setmanes (es repeteix)', 'Weeks (repeats)', 'Semanas (se repite)'], dietrepl: ['Substitueix el que ja tinc planificat aquests dies', 'Replace what I already planned on those days', 'Sustituir lo que ya tengo planificado esos días'], dietbad: ['No he pogut llegir aquesta dieta. Revisa el fitxer.', 'I could not read this diet. Check the file.', 'No he podido leer esta dieta. Revisa el archivo.'], dietdone: ['àpats planificats en %s dies', 'meals planned over %s days', 'comidas planificadas en %s días'], dietmiss: ['Aliments que no he trobat (s’han saltat)', 'Foods not found (skipped)', 'Alimentos no encontrados (omitidos)'],
-  savedroutines: ['Rutines guardades', 'Saved routines', 'Rutinas guardadas'], rtsh2: ['Pica una rutina per editar-la, arrossega ≡ per canviar l’ordre i llisca cap a l’esquerra per eliminar-la.', 'Tap a routine to edit it, drag ≡ to reorder and swipe left to delete.', 'Toca una rutina para editarla, arrastra ≡ para reordenar y desliza a la izquierda para eliminarla.'],
+  savedroutines: ['Rutines guardades', 'Saved routines', 'Rutinas guardadas'], rtsh2: ['Pica una rutina per editar-la, mantén-la premuda per canviar-ne l’ordre i llisca cap a l’esquerra per eliminar-la.', 'Tap a routine to edit it, press and hold to reorder and swipe left to delete.', 'Toca una rutina para editarla, mantenla pulsada para reordenar y desliza a la izquierda para eliminarla.'],
   favrecipes: ['Receptes preferides', 'Favourite recipes', 'Recetas favoritas'], nofavrec: ['Encara no tens receptes preferides. Toca l’estrella ☆ d’una recepta per afegir-la aquí.', 'No favourite recipes yet. Tap the star ☆ of a recipe to add it here.', 'Aún no tienes recetas favoritas. Toca la estrella ☆ de una receta para añadirla aquí.'], favrecipe0: ['Preferida', 'Favourite', 'Favorita'], favrecipe1: ['Preferida', 'Favourite', 'Favorita'], searchr: ['Busca una recepta…', 'Search a recipe…', 'Busca una receta…'],
   rmtoday: ['Treu l’entrenament d’avui', 'Remove today’s workout', 'Quitar el entrenamiento de hoy'], rmtodayask: ['Treure aquest entrenament d’avui? La rutina no s’esborra, només deixa de ser l’entrenament d’avui.', 'Remove this workout from today? The routine is not deleted, it just stops being today’s workout.', '¿Quitar este entrenamiento de hoy? La rutina no se borra, solo deja de ser el entrenamiento de hoy.'],
   favshort: ['Preferides', 'Favourites', 'Favoritas'], mineshort: ['Meves', 'Mine', 'Mías'], builtshort: ['Predefinides', 'Built-in', 'Predefinidas'],
   restsecs: ['Temps (s)', 'Time (s)', 'Tiempo (s)'],
   addtrain: ['Afegeix un entrenament', 'Add a workout', 'Añadir un entrenamiento'], otheract: ['Cardio, esports d’equip, HYROX i altres', 'Cardio, team sports, HYROX and more', 'Cardio, deportes de equipo, HYROX y más'], trainfree2b: ['Exercici lliure (crea la rutina ara)', 'Free workout (build the routine now)', 'Ejercicio libre (crea la rutina ahora)'], planact: ['Planifica una activitat', 'Plan an activity', 'Planifica una actividad'], actdone: ['Fet', 'Done', 'Hecho'], actmark: ['Marca com a fet', 'Mark as done', 'Marcar como hecho'],
+  templh: ['Tria una plantilla i afegeix-la a les teves rutines. Toca ☆ per fer-la preferida: les preferides surten primer.', 'Pick a template and add it to your routines. Tap ☆ to make it a favourite: favourites come first.', 'Elige una plantilla y añádela a tus rutinas. Toca ☆ para hacerla favorita: las favoritas salen primero.'], addmine: ['Afegeix', 'Add', 'Añadir'], inmine: ['A les meves', 'In mine', 'En las mías'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -797,23 +798,24 @@ function importRoutine() {
 function savedRoutinesSheet() {
   const sh = openSheet(t('savedroutines'), '', { tall: true, onClose: render });
   const draw = () => {
-    sh.body.innerHTML = S.routines.length ? `${S.routines.length > 3 ? `<input type="search" id="rtq" placeholder="${t('rsearch')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px">` : ''}<div class="card" id="rl">${S.routines.map(r => rtRow(r, true)).join('')}</div><p class="muted small center">${t('rtsh2')}</p>` : `<p class="muted center">${t('noroutines')}</p>`;
+    sh.body.innerHTML = S.routines.length ? `${S.routines.length > 3 ? `<input type="search" id="rtq" placeholder="${t('rsearch')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px">` : ''}<div class="card" id="rl">${rtSorted().map(r => rtRow(r, true)).join('')}</div><p class="muted small center">${t('rtsh2')}</p>` : `<p class="muted center">${t('noroutines')}</p>`;
     const qq = sh.body.querySelector('#rtq'); if (qq) qq.oninput = () => { const v = norm(qq.value).trim(); sh.body.querySelectorAll('.swrap').forEach(w => { w.style.display = !v || norm(w.textContent).includes(v) ? '' : 'none'; }); };
-    sh.body.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
+    sh.body.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip],[data-rfav]')) return; routineSheet(r.dataset.routine); });
+    sh.body.querySelectorAll('[data-rfav]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = S.routines.find(x => x.id === b.dataset.rfav); if (r) { r.fav = !r.fav; save(); draw(); } });
     const card = sh.body.querySelector('#rl'); if (!card) return;
     makeSwipeDelete([...sh.body.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); planDropRoutine(id); save(); draw(); });
-    makeSortable(card, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
+    makeSortable(card, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); }, true);
   };
   sh.refresh = draw; draw();
 }
 function savedWorkoutsSheet(pick) {
   const sh = openSheet(t('savedworkouts'), '', { tall: true });
   let open = null;
-  const rrow = r => `<button class="row" style="width:100%" data-go="${r.id}"><span class="thumb">🏋️</span><span class="grow" style="text-align:left">${esc(r.name)}<div class="muted small">${r.items.length} ${t('exercises')}</div></span><span class="brand bold">${t('trainstart')}</span></button>`;
+  const rrow = r => `<button class="row" style="width:100%" data-go="${r.id}"><span class="thumb">🏋️</span><span class="grow" style="text-align:left">${r.fav ? '★ ' : ''}${esc(r.name)}<div class="muted small">${r.items.length} ${t('exercises')}</div></span><span class="brand bold">${t('trainstart')}</span></button>`;
   const draw = () => {
-    const cats = S.rtCats || [], loose = S.routines.filter(r => !cats.some(c => c.id === r.cat));
+    const cats = S.rtCats || [], loose = rtSorted().filter(r => !cats.some(c => c.id === r.cat));
     sh.body.innerHTML = !S.routines.length ? `<p class="muted center">${t('noroutines')}</p>` :
-      (cats.some(c => S.routines.some(r => r.cat === c.id)) ? `<h2>${t('rtcats')}</h2><div class="card">${cats.map(c => { const rs = S.routines.filter(r => r.cat === c.id); return rs.length ? `<button class="row" style="width:100%" data-c="${c.id}"><span class="thumb">📁</span><span class="grow bold" style="text-align:left">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></span><span class="muted">${open === c.id ? '⌄' : '›'}</span></button>${open === c.id ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(rrow).join('')}</div>` : ''}` : ''; }).join('')}</div>` : '') +
+      (cats.some(c => S.routines.some(r => r.cat === c.id)) ? `<h2>${t('rtcats')}</h2><div class="card">${cats.map(c => { const rs = rtSorted().filter(r => r.cat === c.id); return rs.length ? `<button class="row" style="width:100%" data-c="${c.id}"><span class="thumb">📁</span><span class="grow bold" style="text-align:left">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></span><span class="muted">${open === c.id ? '⌄' : '›'}</span></button>${open === c.id ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(rrow).join('')}</div>` : ''}` : ''; }).join('')}</div>` : '') +
       (loose.length ? `<h2>${t('routines')}</h2><div class="card">${loose.map(rrow).join('')}</div>` : '');
     sh.body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { open = open === b.dataset.c ? null : b.dataset.c; draw(); });
     sh.body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.go); sh.close(); if (pick) pick(r); else startSession(r); });
@@ -848,7 +850,18 @@ function planAddRoutine(day, id) { const a = planOf(day).slice(); if (!a.some(e 
 function planAddActivity(day, act) { const a = planOf(day).slice(); a.push(Object.assign({ k: 'a', id: uid() }, act)); planSet(day, a); }
 function planRemove(day, idx) { const a = planOf(day).slice(); a.splice(idx, 1); planSet(day, a); }
 function planDropRoutine(id) { Object.keys(S.trainPlan || {}).forEach(k => planSet(k, planOf(k).filter(e => !(e.k === 'r' && e.id === id)))); }
-function makeTemplRoutine(tp) { const r = { id: 'rt' + uid(), name: tp.n, cat: '', items: tp.k.map(k => Object.assign(libEx(LIBMAP[k]), { sets: [0, 1, 2].map(() => ({ r: tp.r, kg: 0, rir: '' })), ss: false, rest: 0 })).filter(x => x.k) }; S.routines.push(r); save(); return r; }
+const rtSorted = () => S.routines.slice().sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+function templatesSheet() {
+  const sh = openSheet(t('templ'), '', { tall: true, onClose: render });
+  const mine = tp => S.routines.find(r => r.tpl === tp.n);
+  const draw = () => {
+    sh.body.innerHTML = `<p class="muted small">${t('templh')}</p><div class="card">${RT_TEMPL.map((tp, i) => { const m = mine(tp); return `<div class="row" style="align-items:flex-start"><div class="grow"><div class="bold">${esc(tp.n)}</div><div class="muted small">${tp.k.map(k => esc(LIBMAP[k] ? LIBMAP[k][2 + LI[S.lang]] : k)).join(' · ')}</div></div><button class="muted" data-tfav="${i}" style="font-size:22px;padding:4px 8px">${m && m.fav ? '★' : '☆'}</button>${m ? `<span class="brand bold small" style="padding:10px 4px">✓ ${t('inmine')}</span>` : `<button class="btn small" data-tadd="${i}">＋ ${t('addmine')}</button>`}</div>`; }).join('')}</div>`;
+    sh.body.querySelectorAll('[data-tadd]').forEach(b => b.onclick = () => { makeTemplRoutine(RT_TEMPL[+b.dataset.tadd]); toast('✓ ' + t('inmine')); draw(); });
+    sh.body.querySelectorAll('[data-tfav]').forEach(b => b.onclick = () => { const tp = RT_TEMPL[+b.dataset.tfav]; let r = mine(tp); if (!r) r = makeTemplRoutine(tp); r.fav = !r.fav; save(); draw(); });
+  };
+  draw();
+}
+function makeTemplRoutine(tp) { const r = { id: 'rt' + uid(), name: tp.n, tpl: tp.n, cat: '', items: tp.k.map(k => Object.assign(libEx(LIBMAP[k]), { sets: [0, 1, 2].map(() => ({ r: tp.r, kg: 0, rir: '' })), ss: false, rest: 0 })).filter(x => x.k) }; S.routines.push(r); save(); return r; }
 function addTrainingFlow(day, after) {
   const fin = () => { render(); if (after) after(); };
   actionSheet(t('addtrain'), [
@@ -1148,7 +1161,7 @@ function viewExercise() {
     <h2>${t('exweek')}</h2><div class="card">${list.length ? list.map(w => `<div class="row"><div class="grow">${esc(w.name) || t('wp_t' + w.type)}<div class="muted small">${w.min} min · ${t('wp_i' + w.int)} · ${parseDay(w.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric' })}</div></div><div class="muted">${r0(w.kcal)} kcal</div><button class="red" data-exdel="${w.id}">✕</button></div>`).join('') : `<p class="muted center">${t('exnone')}</p>`}</div>
     <div class="card"><div class="row"><div class="grow">${t('exaddburned')}<div class="muted small">${t('exaddburnedd')}</div></div><input type="checkbox" id="ab" ${S.addBurned ? 'checked' : ''} style="width:26px;height:26px"></div></div>`;
 }
-const rtRow = (r, grip) => `<div class="row" data-routine="${r.id}" data-sid="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${(S.rtCats || []).find(c => c.id === r.cat) ? esc((S.rtCats.find(c => c.id === r.cat)).name) + ' · ' : ''}${r.items.length} ${t('exercises')}</div></div>${grip ? '<span data-grip style="font-size:24px;padding:8px 12px;color:var(--muted)">≡</span>' : ''}<span class="muted">›</span></div>`;
+const rtRow = (r, grip) => `<div class="row" data-routine="${r.id}" data-sid="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${(S.rtCats || []).find(c => c.id === r.cat) ? esc((S.rtCats.find(c => c.id === r.cat)).name) + ' · ' : ''}${r.items.length} ${t('exercises')}</div></div>${grip ? `<button class="muted" data-rfav="${r.id}" style="font-size:22px;padding:4px 8px">${r.fav ? '★' : '☆'}</button>` : ''}<span class="muted">›</span></div>`;
 function bindExercise() {
   const q = x => app.querySelector(x);
   q('#ab').onchange = e => { S.addBurned = e.target.checked; save(); };
@@ -1163,7 +1176,7 @@ function bindExercise() {
     { label: t('movedn'), run: () => { const i = S.rtCats.indexOf(c); if (i < S.rtCats.length - 1) { [S.rtCats[i + 1], S.rtCats[i]] = [S.rtCats[i], S.rtCats[i + 1]]; save(); render(); } } },
     { label: t('rtdelcat'), run: () => { S.routines.forEach(r => { if (r.cat === c.id) r.cat = ''; }); S.rtCats = S.rtCats.filter(x => x.id !== c.id); save(); render(); } }]); });
   app.querySelectorAll('[data-newin]').forEach(b => b.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: b.dataset.newin }; S.routines.push(r); save(); render(); routineSheet(r.id); }));
-  q('[data-templ]').onclick = () => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = makeTemplRoutine(tp); render(); routineSheet(r.id); } })));
+  q('[data-templ]').onclick = templatesSheet;
   q('[data-impr]').onclick = importRoutine;
   q('[data-saved]').onclick = savedRoutinesSheet;
   app.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
@@ -1315,6 +1328,7 @@ function routineSheet(id) {
     const top = sh.body.scrollTop;
     sh.body.innerHTML = `<div class="card"><input type="text" id="rn" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(r.name)}" placeholder="${t('routinename')}"></div>
       ${(S.rtCats || []).length ? `<button class="row card" style="width:100%" id="rcat"><span class="grow">${t('rtcat')}</span><span class="muted">${esc(((S.rtCats || []).find(c => c.id === r.cat) || { name: t('rtnone') }).name)} ›</span></button>` : ''}
+      <button class="btn" id="rfav2" style="width:100%;margin-bottom:10px">${r.fav ? '★ ' + t('favrecipe1') : '☆ ' + t('favrecipe0')}</button>
       <p class="muted small" style="margin:0 4px 10px">${t('rirhint')}</p>
       ${r.items.map((it, ix) => `<div class="card" data-sid="${ix}"><div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div></div><span data-grip style="font-size:26px;padding:6px 12px;color:var(--muted)">≡</span><button class="red" data-rm="${ix}" style="font-size:22px">✕</button></div>
         ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:20px">${si + 1}</span>${inp(`data-rv="${ix}.${si}.r"`, z.r, 58)}<span>×</span>${inp(`data-rv="${ix}.${si}.kg"`, z.kg, 76)}<span class="muted small">kg</span>${inp(`data-rv="${ix}.${si}.rir"`, z.rir === undefined || z.rir === null ? '' : z.rir, 54, t('rirl'))}</div>`).join('')}
@@ -1325,6 +1339,7 @@ function routineSheet(id) {
       <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${planOf(today()).some(e => e.k === 'r' && e.id === r.id) ? '✓ ' + t('addedtoday') : t('addtoday')}</button><p></p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dup" style="flex:1">${t('dupl')}</button><button class="btn" id="share" style="flex:1">${t('shareR')}</button></div><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
     sh.body.scrollTop = top;
     const rc = sh.body.querySelector('#rcat'); if (rc) rc.onclick = () => actionSheet(t('rtcat'), [{ label: t('rtnone'), run: () => { r.cat = ''; save(); draw(); } }].concat(S.rtCats.map(c => ({ label: c.name, run: () => { r.cat = c.id; save(); draw(); } }))));
+    sh.body.querySelector('#rfav2').onclick = e => { r.fav = !r.fav; save(); e.target.textContent = r.fav ? '★ ' + t('favrecipe1') : '☆ ' + t('favrecipe0'); };
     sh.body.querySelector('#rn').onchange = e => { r.name = e.target.value.trim() || r.name; save(); };
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
     makeSortable(sh.body, '[data-sid]', '[data-grip]', ids => { r.items = ids.map(i => r.items[+i]); save(); draw(); });
@@ -1343,56 +1358,77 @@ function routineSheet(id) {
   draw();
 }
 
-// llisca cap a l'esquerra: apareix "Elimina"
+// llisca cap a l'esquerra: apareix "Esborra" només a la fila que mous i amb la mida del que s'ha destapat
 function makeSwipeDelete(rows, onDelete) {
   rows.forEach(row => {
     const wrap = document.createElement('div'); wrap.className = 'swrap'; wrap.style.cssText = 'position:relative;overflow:hidden'; if (row.dataset.sid) wrap.dataset.sid = row.dataset.sid;
-    row.parentNode.insertBefore(wrap, row);
-    const btn = document.createElement('button'); btn.textContent = t('delete'); btn.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:92px;background:var(--red);color:#fff;font-weight:700;font-size:16px;border-radius:0;opacity:0;pointer-events:none;transition:opacity .15s';
-    wrap.appendChild(btn); wrap.appendChild(row);
+    row.parentNode.insertBefore(wrap, row); wrap.appendChild(row);
     row.style.position = 'relative'; row.style.background = 'var(--card)'; row.style.touchAction = 'pan-y';
-    let sx = 0, sy = 0, dx = 0, down = false, drag = false, open = false, moved = false;
-    const showBtn = on => { btn.style.opacity = on ? '1' : '0'; btn.style.pointerEvents = on ? 'auto' : 'none'; };
-    const close = () => { open = false; row.style.transition = 'transform .2s'; row.style.transform = ''; showBtn(false); };
-    row.addEventListener('pointerdown', e => { if (e.target.closest('[data-grip]')) return; down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; });
+    let btn = null, sx = 0, sy = 0, dx = 0, down = false, drag = false, open = false, moved = false;
+    const W = 92;
+    const mkBtn = () => { if (btn) return; btn = document.createElement('button'); btn.textContent = t('delete'); btn.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:0;overflow:hidden;white-space:nowrap;background:var(--red);color:#fff;font-weight:700;font-size:16px;border-radius:0;padding:0'; wrap.appendChild(btn); btn.onclick = e => { e.stopPropagation(); onDelete(row); }; };
+    const rmBtn = () => { if (btn) { btn.remove(); btn = null; } };
+    const setTx = tx => { row.style.transform = tx ? `translateX(${tx}px)` : ''; if (tx) { mkBtn(); btn.style.width = Math.abs(tx) + 'px'; } };
+    const close = () => { open = false; row.style.transition = 'transform .2s'; setTx(0); setTimeout(() => { if (!open && !drag) rmBtn(); }, 220); };
+    row.addEventListener('pointerdown', e => { if (e.target.closest('[data-grip]') || wrap._dragging) return; down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; });
     row.addEventListener('pointermove', e => {
-      if (!down) return; dx = e.clientX - sx; const dy = e.clientY - sy;
-      if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { drag = true; try { row.setPointerCapture(e.pointerId); } catch (x) {} row.style.transition = 'none'; showBtn(true); }
-      if (drag) { moved = true; row.style.transform = `translateX(${Math.min(0, Math.max(-110, (open ? -92 : 0) + dx))}px)`; }
+      if (!down || wrap._dragging) return; dx = e.clientX - sx; const dy = e.clientY - sy;
+      if (!drag && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { drag = true; try { row.setPointerCapture(e.pointerId); } catch (x) {} row.style.transition = 'none'; if (wrap._cancelHold) wrap._cancelHold(); }
+      if (drag) { moved = true; setTx(Math.min(0, Math.max(-W - 20, (open ? -W : 0) + dx))); }
     });
-    const end = () => { if (drag) { open = (open ? -92 : 0) + dx < -46; row.style.transition = 'transform .2s'; row.style.transform = open ? 'translateX(-92px)' : ''; showBtn(open); } down = false; drag = false; };
+    const end = () => { if (drag) { open = (open ? -W : 0) + dx < -W / 2; row.style.transition = 'transform .2s'; setTx(open ? -W : 0); if (!open) setTimeout(() => { if (!open) rmBtn(); }, 220); } down = false; drag = false; };
     row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     row.addEventListener('click', e => { if (moved || open) { e.stopImmediatePropagation(); e.preventDefault(); if (!moved && open) close(); moved = false; } }, true);
-    btn.onclick = e => { e.stopPropagation(); onDelete(row); };
   });
 }
-// reordenar arrossegant: el 'grip' (≡) mou l'element dins del seu contenidor
-function makeSortable(container, itemSel, gripSel, onDone) {
+// reordenar arrossegant. Amb hold:true cal mantenir premut ~0,4 s sobre la fila (llisclar no l'activa); sense hold, el ≡ arrossega directament
+function makeSortable(container, itemSel, gripSel, onDone, hold) {
+  let active = null;
+  container.addEventListener('touchmove', e => { if (active) e.preventDefault(); }, { passive: false });
+  const start = (item, e, handle) => {
+    if (active) return; active = item; item._dragging = true;
+    try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+    let startY = e.clientY, tr = 0;
+    Object.assign(item.style, { position: 'relative', zIndex: 5, opacity: '.92', boxShadow: '0 8px 22px rgba(0,0,0,.4)', transition: 'none' });
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
+    const move = ev => {
+      tr = ev.clientY - startY; item.style.transform = `translateY(${tr}px)`;
+      const items = [...container.querySelectorAll(itemSel)], r = item.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const others = items.filter(o => o !== item), target = others.filter(o => { const ro = o.getBoundingClientRect(); return ro.top + ro.height / 2 < mid; }).length, cur = items.indexOf(item);
+      if (target !== cur) {
+        const topBefore = r.top; const ref = others[target] || null;
+        if (ref) ref.before(item); else others[others.length - 1].after(item);
+        const layoutTop = item.getBoundingClientRect().top - tr; tr = topBefore - layoutTop; startY = ev.clientY - tr; item.style.transform = `translateY(${tr}px)`;
+      }
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      Object.assign(item.style, { position: '', zIndex: '', opacity: '', boxShadow: '', transform: '', transition: '' });
+      setTimeout(() => { item._dragging = false; }, 50); active = null;
+      onDone([...container.querySelectorAll(itemSel)].map(o => o.dataset.sid));
+    };
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  };
+  if (hold) {
+    container.querySelectorAll(itemSel).forEach(item => {
+      const row = item.firstElementChild && item.firstElementChild.matches('[data-routine], .row') ? item.firstElementChild : item;
+      let timer = null, sx = 0, sy = 0;
+      const cancel = () => { clearTimeout(timer); timer = null; };
+      item._cancelHold = cancel;
+      row.addEventListener('pointerdown', e => {
+        if (e.target.closest('button, input, a')) return;
+        sx = e.clientX; sy = e.clientY; cancel();
+        timer = setTimeout(() => { timer = null; start(item, e, row); }, 400);
+      });
+      row.addEventListener('pointermove', e => { if (timer && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) cancel(); });
+      ['pointerup', 'pointercancel'].forEach(ev => row.addEventListener(ev, cancel));
+    });
+    return;
+  }
   container.querySelectorAll(gripSel).forEach(h => {
     h.style.touchAction = 'none';
     h.addEventListener('click', e => e.stopPropagation());
-    h.addEventListener('pointerdown', e => {
-      const item = h.closest(itemSel); if (!item) return; e.preventDefault(); e.stopPropagation();
-      try { h.setPointerCapture(e.pointerId); } catch (x) {}
-      let startY = e.clientY, tr = 0;
-      Object.assign(item.style, { position: 'relative', zIndex: 5, opacity: '.9', boxShadow: '0 8px 22px rgba(0,0,0,.4)', transition: 'none' });
-      const move = ev => {
-        tr = ev.clientY - startY; item.style.transform = `translateY(${tr}px)`;
-        const items = [...container.querySelectorAll(itemSel)], r = item.getBoundingClientRect(), mid = r.top + r.height / 2;
-        const others = items.filter(o => o !== item), target = others.filter(o => { const ro = o.getBoundingClientRect(); return ro.top + ro.height / 2 < mid; }).length, cur = items.indexOf(item);
-        if (target !== cur) {
-          const topBefore = r.top; const ref = others[target] || null;
-          if (ref) ref.before(item); else others[others.length - 1].after(item);
-          const layoutTop = item.getBoundingClientRect().top - tr; tr = topBefore - layoutTop; startY = ev.clientY - tr; item.style.transform = `translateY(${tr}px)`;
-        }
-      };
-      const up = () => {
-        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
-        Object.assign(item.style, { position: '', zIndex: '', opacity: '', boxShadow: '', transform: '', transition: '' });
-        onDone([...container.querySelectorAll(itemSel)].map(o => o.dataset.sid));
-      };
-      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
-    });
+    h.addEventListener('pointerdown', e => { const item = h.closest(itemSel); if (!item) return; e.preventDefault(); e.stopPropagation(); start(item, e, h); });
   });
 }
 // ---------- Entrenament en curs ----------
@@ -1604,7 +1640,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v80</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v82</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
