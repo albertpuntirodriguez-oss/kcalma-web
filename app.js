@@ -189,7 +189,7 @@ const I = {
   openmonth: ['Toca un dia per veure’l i posar-hi el que has fet. Toca el quadrat (fora dels números) per veure tot el mes', 'Tap a day to see it and add what you did. Tap the box (outside the numbers) to see the whole month', 'Toca un día para verlo y añadir lo que has hecho. Toca el recuadro (fuera de los números) para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
   tapchart: ['Toca la gràfica per veure el detall', 'Tap the chart for details', 'Toca la gráfica para ver el detalle'], wdetail: ['Detall del pes', 'Weight details', 'Detalle del peso'], nowd: ['Encara no hi ha cap pes', 'No weights yet', 'Aún no hay ningún peso'],
   progtab: ['Progrés', 'Progress', 'Progreso'],
-  trainfree: ['Entrenament lliure', 'Free workout', 'Entrenamiento libre'], trainother: ['Altre entrenament', 'Other workout', 'Otro entrenamiento'], trainpick: ['Quin entrenament?', 'Which workout?', '¿Qué entrenamiento?'], trainfree2: ['Tria un exercici o una rutina per començar.', 'Pick an exercise or a routine to start.', 'Elige un ejercicio o una rutina para empezar.'],
+  trainfree: ['Entrenament lliure', 'Free workout', 'Entrenamiento libre'], trainother: ['Altre entrenament', 'Other workout', 'Otro entrenamiento'], trainpick: ['Quin entrenament?', 'Which workout?', '¿Qué entrenamiento?'], trainfree2: ['Encara no tens entrenament per avui. Afegeix una rutina o crea’n una.', 'No workout for today yet. Add a routine or create one.', 'Aún no tienes entrenamiento para hoy. Añade una rutina o crea una.'],
   marknone: ['No has marcat cap sèrie amb ✓. Vols desar-les totes com a fetes?', 'No set is ticked ✓. Save all of them as done?', 'No has marcado ninguna serie con ✓. ¿Guardarlas todas como hechas?'],
   newworkout: ['Nou entrenament', 'New workout', 'Nuevo entrenamiento'], savedworkouts: ['Entrenaments guardats', 'Saved workouts', 'Entrenamientos guardados'], noroutines: ['Encara no tens cap entrenament guardat. Crea’n un a Exercici.', 'No saved workouts yet. Create one in Exercise.', 'Aún no tienes ningún entrenamiento guardado. Crea uno en Ejercicio.'],
   monthbtn: ['Mes', 'Month', 'Mes'],
@@ -206,6 +206,8 @@ const I = {
   todayd: ['Avui', 'Today', 'Hoy'],
   supptime: ['Hora del recordatori (HH:MM, buit per treure-la)', 'Reminder time (HH:MM, empty to remove)', 'Hora del recordatorio (HH:MM, vacío para quitarla)'], weeksumsun: ['Resum de la teva setmana', 'Your week summary', 'Resumen de tu semana'],
   shopemptyh: ['Planifica menjars al calendari o afegeix aliments amb el botó de dalt i apareixeran aquí.', 'Plan meals in the calendar or add foods with the button above and they will show here.', 'Planifica comidas en el calendario o añade alimentos con el botón de arriba y aparecerán aquí.'], exempty: ['Encara no tens cap rutina', 'You have no routines yet', 'Aún no tienes ninguna rutina'], exemptyh: ['Crea’n una de zero o fes servir una plantilla (Push, Pull, Legs…).', 'Create one from scratch or use a template (Push, Pull, Legs…).', 'Crea una desde cero o usa una plantilla (Push, Pull, Legs…).'], rtcatsh: ['Agrupa rutines: Esquena, Cames, Pit…', 'Group routines: Back, Legs, Chest…', 'Agrupa rutinas: Espalda, Piernas, Pecho…'], rtsh: ['Pica una rutina per editar-la. ▲▼ canvia l’ordre.', 'Tap a routine to edit it. ▲▼ changes the order.', 'Toca una rutina para editarla. ▲▼ cambia el orden.'],
+  exn: ['Exercici %s de %s', 'Exercise %s of %s', 'Ejercicio %s de %s'], nextex: ['Següent exercici', 'Next exercise', 'Siguiente ejercicio'], prevex: ['Anterior', 'Previous', 'Anterior'], restbetween: ['Descans entre sèries', 'Rest between sets', 'Descanso entre series'],
+  addroutine: ['Afegeix una rutina', 'Add a routine', 'Añadir una rutina'], createroutine: ['Crea una rutina', 'Create a routine', 'Crear una rutina'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -697,7 +699,7 @@ function importRoutine() {
   };
   i.click();
 }
-function savedWorkoutsSheet() {
+function savedWorkoutsSheet(pick) {
   const sh = openSheet(t('savedworkouts'), '', { tall: true });
   let open = null;
   const rrow = r => `<button class="row" style="width:100%" data-go="${r.id}"><span class="thumb">🏋️</span><span class="grow" style="text-align:left">${esc(r.name)}<div class="muted small">${r.items.length} ${t('exercises')}</div></span><span class="brand bold">${t('trainstart')}</span></button>`;
@@ -707,7 +709,7 @@ function savedWorkoutsSheet() {
       (cats.some(c => S.routines.some(r => r.cat === c.id)) ? `<h2>${t('rtcats')}</h2><div class="card">${cats.map(c => { const rs = S.routines.filter(r => r.cat === c.id); return rs.length ? `<button class="row" style="width:100%" data-c="${c.id}"><span class="thumb">📁</span><span class="grow bold" style="text-align:left">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></span><span class="muted">${open === c.id ? '⌄' : '›'}</span></button>${open === c.id ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(rrow).join('')}</div>` : ''}` : ''; }).join('')}</div>` : '') +
       (loose.length ? `<h2>${t('routines')}</h2><div class="card">${loose.map(rrow).join('')}</div>` : '');
     sh.body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { open = open === b.dataset.c ? null : b.dataset.c; draw(); });
-    sh.body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.go); sh.close(); startSession(r); });
+    sh.body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.go); sh.close(); if (pick) pick(r); else startSession(r); });
   };
   draw();
 }
@@ -716,7 +718,7 @@ function trainToday(d) {
 }
 function trainToday0(d) {
   const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]);
-  if (!r) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p>`}<button class="btn primary" id="trainPick">${S.draft ? t('traincont') : t('trainstart')}</button></div>`;
+  if (!r) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p>`}${S.draft ? `<button class="btn primary" id="trainPick">${t('traincont')}</button>` : `<button class="btn primary" id="addRt">${t('addroutine')}</button><p></p><button class="btn" id="newRt" style="width:100%">${t('createroutine')}</button><p></p><button class="row" id="freeW" style="width:100%;border:0"><span class="grow brand center">${t('trainfree')}</span></button>`}</div>`;
   normItems(r.items);
   const done = S.sessions.some(x => x.day === d && x.routineId === r.id), cont = S.draft && S.draft.routineId === r.id;
   return `<h2>${t('traintoday')}</h2><div class="card"><div class="bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div>
@@ -766,6 +768,9 @@ function bindToday() {
   const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
   const ea = app.querySelector('[data-exadd]'); if (ea) ea.onclick = () => workoutSheet();
   const qb = app.querySelector('#quickBtn'); if (qb) qb.onclick = () => quickFlow(d, null);
+  const ar = app.querySelector('#addRt'); if (ar) ar.onclick = () => { if (!S.routines.length) { toast(t('noroutines')); return; } savedWorkoutsSheet(r => { S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); }); };
+  const nr = app.querySelector('#newRt'); if (nr) nr.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: '' }; S.routines.push(r); S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); routineSheet(r.id); });
+  const fw = app.querySelector('#freeW'); if (fw) fw.onclick = () => startSession(null);
   const dg = app.querySelector('#draftGo'); if (dg) dg.onclick = () => sessionSheet();
   const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
     if (S.draft) { sessionSheet(); return; }
@@ -1154,7 +1159,7 @@ function routineSheet(id) {
     sh.body.querySelectorAll('[data-radd]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.radd], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0, rir: '' }; it.sets.push({ r: l.r, kg: l.kg, rir: l.rir }); save(); draw(); });
     sh.body.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.rrm]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-ss]').forEach(b => b.onchange = () => { r.items[+b.dataset.ss].ss = b.checked; save(); });
-    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { r.items.push(Object.assign(ex, { sets: [0, 1, 2].map(() => ({ r: 10, kg: 0, rir: '' })), ss: false })); save(); draw(); });
+    sh.body.querySelector('#addx').onclick = () => exPicker(ex => { cur = d.items.length; r.items.push(Object.assign(ex, { sets: [0, 1, 2].map(() => ({ r: 10, kg: 0, rir: '' })), ss: false })); save(); draw(); });
     sh.body.querySelector('#go').onclick = () => { sh.close(); startSession(r); };
     sh.body.querySelector('#del').onclick = () => { if (confirm(t('delroutine') + '?')) { S.routines = S.routines.filter(x => x.id !== id); save(); sh.close(); } };
   };
@@ -1174,6 +1179,7 @@ function beep() { try { AUDIO = AUDIO || new (window.AudioContext || window.webk
 function sessionSheet() {
   const d = S.draft; if (!d) return;
   let restEnd = 0, restOver = 0, iv = null, wl = null;
+  let cur = Math.max(0, d.items.findIndex(it => it.sets.some(z => !z.done))); if (d.cur !== undefined && d.cur < d.items.length) cur = d.cur;
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(x => { wl = x; }).catch(() => {}); } catch (e) {}
   const relWL = () => { try { wl && wl.release(); } catch (e) {} wl = null; document.removeEventListener('visibilitychange', reWL); };
   const reWL = () => { if (document.visibilityState === 'visible' && navigator.wakeLock && document.body.contains(sh.el)) navigator.wakeLock.request('screen').then(x => { wl = x; }).catch(() => {}); };
@@ -1182,23 +1188,33 @@ function sessionSheet() {
   const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
   const draw = () => {
     const top = sh.body.scrollTop;
-    sh.body.innerHTML = `<div class="muted small center" id="el" style="margin-bottom:8px"></div>
-      ${d.items.map((it, ix) => { const ls = lastSets(it.k); const linkedPrev = ix > 0 && d.items[ix - 1].ss; return `${linkedPrev ? '' : ''}<div class="card" style="${linkedPrev ? 'margin-top:-8px;border-top-left-radius:8px;border-top-right-radius:8px;' : ''}${it.ss ? 'border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:6px;' : ''}${it.ss || linkedPrev ? 'border:1.5px solid var(--accent);' : ''}">${it.ss || linkedPrev ? `<div class="small brand bold" style="margin-bottom:6px">${t('supertag')} ${it.ss && !linkedPrev ? '⌄' : linkedPrev && it.ss ? '⌃⌄' : '⌃'}</div>` : ''}<div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div>${ls ? `<div class="small brand">⏱ ${t('lasttime')}: ${ls.map(fmtSet).join(' · ')}</div>` : ''}</div><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
+    if (cur >= d.items.length) cur = Math.max(0, d.items.length - 1); d.cur = cur;
+    const exDone = i => d.items[i] && d.items[i].sets.length && d.items[i].sets.every(z => z.done);
+    const nav = d.items.length ? `<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">${d.items.map((it, i) => `<button data-goto="${i}" class="chip ${i === cur ? 'on' : ''}" style="min-width:38px;${exDone(i) && i !== cur ? 'border:1.5px solid var(--accent);color:var(--accent)' : ''}">${exDone(i) ? '✓' : i + 1}</button>`).join('')}</div><p class="muted small center" style="margin:0 0 8px">${t('exn', cur + 1, d.items.length)}</p>` : '';
+    const last = cur >= d.items.length - 1, bar = d.items.length ? `<div style="display:flex;gap:8px;margin:4px 0 10px">${cur > 0 ? `<button class="btn" data-prev style="flex:1;padding:14px">← ${t('prevex')}</button>` : ''}${!last ? `<button class="btn ${exDone(cur) ? 'primary' : ''}" data-next style="flex:2;padding:14px">${t('nextex')} →</button>` : ''}</div>` : '';
+    sh.body.innerHTML = `<div class="muted small center" id="el" style="margin-bottom:8px"></div>${nav}
+      ${d.items.map((it, ix) => { if (ix !== cur) return ''; const ls = lastSets(it.k); const linkedPrev = ix > 0 && d.items[ix - 1].ss; return `${linkedPrev ? '' : ''}<div class="card" style="${linkedPrev ? 'margin-top:-8px;border-top-left-radius:8px;border-top-right-radius:8px;' : ''}${it.ss ? 'border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:6px;' : ''}${it.ss || linkedPrev ? 'border:1.5px solid var(--accent);' : ''}">${it.ss || linkedPrev ? `<div class="small brand bold" style="margin-bottom:6px">${t('supertag')} ${it.ss && !linkedPrev ? '⌄' : linkedPrev && it.ss ? '⌃⌄' : '⌃'}</div>` : ''}<div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div>${ls ? `<div class="small brand">⏱ ${t('lasttime')}: ${ls.map(fmtSet).join(' · ')}</div>` : ''}</div><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
         ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:18px">${si + 1}</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.r" value="${z.r}" class="numbox" style="width:56px!important;padding:9px 6px!important;text-align:center"><span>×</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.kg" value="${z.kg}" class="numbox" style="width:72px!important;padding:9px 6px!important;text-align:center"><span class="muted small">kg</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.rir" value="${z.rir === undefined || z.rir === null ? '' : z.rir}" placeholder="${t('rirl')}" class="numbox" style="width:50px!important;padding:9px 4px!important;text-align:center">
           <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:42px;padding:9px 10px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
+        <div class="row" style="border:0;padding:8px 0 0"><span class="grow small muted" style="min-width:0">${t('restbetween')}</span><select data-rest2="${ix}" style="width:auto;font-size:16px;padding:8px 10px;border-radius:12px;background:var(--card2);color:var(--text);border:0">${[0, 30, 45, 60, 90, 120, 180, 240].map(v => `<option value="${v}" ${(it.rest || 0) === v ? 'selected' : ''}>${v ? v + 's' : S.restSec + 's'}</option>`).join('')}</select></div>
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-addset="${ix}">${t('addset')}</button><button class="btn small" data-rep="${ix}">${t('repset')}</button><button class="btn small" data-rmset="${ix}">${t('rmset')}</button></div></div>`; }).join('')}
+      ${bar}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
-      <button class="btn primary" id="fin">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
+      <button class="btn ${last && exDone(cur) ? 'primary' : ''}" id="fin" style="width:100%;padding:14px">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
       <div id="restbar" style="position:sticky;bottom:-8px;margin-top:14px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
         ${[60, 90, 120, 180].map(x => `<button class="chip ${S.restSec === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}<button class="btn small" id="rstop" style="margin-left:auto">${t('stoprest')}</button></div>`;
     sh.body.scrollTop = top;
+    sh.body.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { cur = +b.dataset.goto; draw(); sh.body.scrollTop = 0; });
+    const pv = sh.body.querySelector('[data-prev]'); if (pv) pv.onclick = () => { cur = Math.max(0, cur - 1); draw(); sh.body.scrollTop = 0; };
+    const nx = sh.body.querySelector('[data-next]'); if (nx) nx.onclick = () => { cur = Math.min(d.items.length - 1, cur + 1); draw(); sh.body.scrollTop = 0; };
+    sh.body.querySelectorAll('[data-rest2]').forEach(b => b.onchange = () => { d.items[+b.dataset.rest2].rest = +b.value; save(); });
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
     sh.body.querySelectorAll('[data-v]').forEach(i => i.oninput = () => { const [a, b, f] = i.dataset.v.split('.'); d.items[+a].sets[+b][f] = f === 'rir' ? (i.value.trim() === '' ? '' : num(i.value)) : num(i.value); save(); });
     sh.body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { const [a, c] = b.dataset.done.split('.').map(Number), z = d.items[a].sets[c]; z.done = !z.done; save(); if (z.done) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-      b.style.background = z.done ? 'var(--accent)' : ''; b.style.color = z.done ? 'var(--accent-text)' : ''; if (z.done && !d.items[a].ss) { restEnd = Date.now() + (d.items[a].rest || S.restSec) * 1000; restOver = 0; beepPrime(); } });
+      b.style.background = z.done ? 'var(--accent)' : ''; b.style.color = z.done ? 'var(--accent-text)' : ''; if (z.done && !d.items[a].ss) { restEnd = Date.now() + (d.items[a].rest || S.restSec) * 1000; restOver = 0; beepPrime(); } if (d.items[a].sets.every(y => y.done)) { const rs0 = restEnd, ro0 = restOver; draw(); restEnd = rs0; restOver = ro0; } });
     sh.body.querySelectorAll('[data-addset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.addset], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; it.sets.push({ r: l.r, kg: l.kg, rir: '', done: false }); save(); draw(); });
     sh.body.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rep], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; if (it.sets.length && !l.done) l.done = true; it.sets.push({ r: l.r, kg: l.kg, rir: l.rir === undefined ? '' : l.rir, done: false }); if (!it.ss) { restEnd = Date.now() + (it.rest || S.restSec) * 1000; restOver = 0; beepPrime(); } save(); draw(); });
     sh.body.querySelectorAll('[data-rmset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rmset]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
@@ -1348,7 +1364,7 @@ function calendarView(host) {
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:44px;right:44px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v47</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v49</p>`); };
     host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
     host.querySelector('#strip').onclick = () => { CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
