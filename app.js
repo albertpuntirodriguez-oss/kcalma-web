@@ -1399,11 +1399,10 @@ function sessionSheet() {
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.kg" value="${z.kg}" class="numbox" style="width:72px!important;padding:9px 6px!important;text-align:center"><span class="muted small">kg</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.rir" value="${z.rir === undefined || z.rir === null ? '' : z.rir}" placeholder="${t('rirl')}" class="numbox" style="width:50px!important;padding:9px 4px!important;text-align:center">
           <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:42px;padding:9px 10px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
-        <div class="row" style="border:0;padding:8px 0 0"><span class="grow small muted" style="min-width:0">${t('restbetween')}</span><select data-rest2="${ix}" style="width:auto;font-size:16px;padding:8px 10px;border-radius:12px;background:var(--card2);color:var(--text);border:0">${[0, 30, 45, 60, 90, 120, 180, 240].map(v => `<option value="${v}" ${(it.rest || 0) === v ? 'selected' : ''}>${v ? v + 's' : S.restSec + 's'}</option>`).join('')}</select></div>
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-addset="${ix}">${t('addset')}</button><button class="btn small" data-rep="${ix}">${t('repset')}</button><button class="btn small" data-rmset="${ix}">${t('rmset')}</button></div></div>`; }).join('')}
       <div id="restbar" style="margin:6px 0 10px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
-        <button class="btn primary small" id="rstart" style="padding:8px 16px;width:auto;flex:none">▶ ${t('startrest')}</button><button class="btn small" id="rstop" style="width:auto;flex:none;margin-left:auto">${t('stoprest')}</button>
-        <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(x => `<button class="chip ${S.restSec === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}</div></div>
+        <button class="btn primary small" id="rstart" style="padding:8px 18px;width:auto;flex:none;margin-left:auto">▶ ${t('startrest')}</button>
+        <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(x => `<button class="chip ${((d.items[cur] && d.items[cur].rest) || S.restSec) === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}</div></div>
       ${bar}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
       <button class="btn ${last && exDone(cur) ? 'primary' : ''}" id="fin" style="width:100%;padding:14px">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
@@ -1412,7 +1411,6 @@ function sessionSheet() {
     sh.body.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { cur = +b.dataset.goto; draw(); sh.body.scrollTop = 0; });
     const pv = sh.body.querySelector('[data-prev]'); if (pv) pv.onclick = () => { cur = Math.max(0, cur - 1); draw(); sh.body.scrollTop = 0; };
     const nx = sh.body.querySelector('[data-next]'); if (nx) nx.onclick = () => { cur = Math.min(d.items.length - 1, cur + 1); draw(); sh.body.scrollTop = 0; };
-    sh.body.querySelectorAll('[data-rest2]').forEach(b => b.onchange = () => { d.items[+b.dataset.rest2].rest = +b.value; save(); });
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
     sh.body.querySelectorAll('[data-v]').forEach(i => i.oninput = () => { const [a, b, f] = i.dataset.v.split('.'); d.items[+a].sets[+b][f] = f === 'rir' ? (i.value.trim() === '' ? '' : num(i.value)) : num(i.value); save(); });
     sh.body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { const [a, c] = b.dataset.done.split('.').map(Number), z = d.items[a].sets[c]; z.done = !z.done; save(); if (z.done) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
@@ -1422,12 +1420,18 @@ function sessionSheet() {
     sh.body.querySelectorAll('[data-rmset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rmset]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-doneall]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.doneall], all = it.sets.every(z => z.done); it.sets.forEach(z => { z.done = !all; }); save(); if (!all && !it.ss) { restEnd = Date.now() + (it.rest || S.restSec) * 1000; restOver = 0; beepPrime(); } draw(); });
     sh.body.querySelectorAll('[data-rmx]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.rmx, 1); save(); draw(); });
-    sh.body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { S.restSec = +b.dataset.rs; restEnd = Date.now() + S.restSec * 1000; restOver = 0; save(); beepPrime(); sh.body.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', +x.dataset.rs === S.restSec)); });
-    sh.body.querySelector('#rstop').onclick = () => { restEnd = 0; restOver = 0; };
-    sh.body.querySelector('#rstart').onclick = () => { const it = d.items[cur]; restEnd = Date.now() + ((it && it.rest) || S.restSec) * 1000; restOver = 0; beepPrime(); };
+    sh.body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { const v = +b.dataset.rs; if (d.items[cur]) d.items[cur].rest = v; S.restSec = v; restEnd = Date.now() + v * 1000; restOver = 0; save(); beepPrime(); sh.body.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', +x.dataset.rs === v)); paintRB(); });
+    const rsb = sh.body.querySelector('#rstart');
+    rsb.onclick = () => { if (restEnd) { restEnd = 0; restOver = 0; } else { const it = d.items[cur]; restEnd = Date.now() + ((it && it.rest) || S.restSec) * 1000; restOver = 0; beepPrime(); } paintRB(); };
+    paintRB();
     sh.body.querySelector('#addx').onclick = () => exPicker(ex => { cur = d.items.length; const l = lastSets(ex.k); d.items.push(Object.assign(ex, { sets: [0, 1, 2].map(i => { const z = l && (l[i] || l[l.length - 1]); return { r: z ? z.r : 10, kg: z ? z.kg : 0, rir: '', done: false }; }) })); save(); draw(); });
     sh.body.querySelector('#fin').onclick = finish;
     sh.body.querySelector('#disc').onclick = () => { if (confirm(t('discardask'))) { S.draft = null; save(); sh.close(); } };
+  };
+  const paintRB = () => {   // un sol botó: Inicia (verd) / Atura (vermell)
+    const b = sh.body.querySelector('#rstart'); if (!b) return; const on = !!restEnd;
+    const txt = on ? '■ ' + t('stoprest') : '▶ ' + t('startrest'); if (b.textContent !== txt) b.textContent = txt;
+    b.classList.toggle('primary', !on); b.style.background = on ? 'var(--red)' : ''; b.style.color = on ? '#fff' : '';
   };
   const beepPrime = () => { try { AUDIO = AUDIO || new (window.AudioContext || window.webkitAudioContext)(); if (AUDIO.state === 'suspended') AUDIO.resume(); } catch (e) {} };
   const finish = () => {
@@ -1452,7 +1456,7 @@ function sessionSheet() {
   iv = setInterval(() => {
     const el = sh.body.querySelector('#el'); if (!document.body.contains(sh.el)) { clearInterval(iv); return; }
     if (el) el.textContent = `${t('duration')}: ${fmtT(Date.now() - d.start)}`;
-    const rt = sh.body.querySelector('#rt'); if (!rt) return;
+    const rt = sh.body.querySelector('#rt'); if (!rt) return; paintRB();
     if (restEnd) { const left = restEnd - Date.now(); if (left > 0) rt.textContent = fmtT(left); else { rt.textContent = t('restdone'); if (!restOver) { restOver = 1; beep(); } if (left < -4000) { restEnd = 0; restOver = 0; rt.textContent = '—'; } } } else rt.textContent = '—';
   }, 250);
 }
@@ -1571,7 +1575,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v75</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v77</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
