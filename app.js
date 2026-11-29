@@ -218,6 +218,7 @@ const I = {
   back2: ['Enrere', 'Back', 'Atrás'],
   exlibrary: ['Biblioteca d’exercicis', 'Exercise library', 'Biblioteca de ejercicios'], exlibraryh: ['Mira com es fa cada exercici, amb fotos i la màquina.', 'See how each exercise is done, with photos and equipment.', 'Mira cómo se hace cada ejercicio, con fotos y la máquina.'],
   nofavh: ['Encara no tens favorits. Cerca un aliment o entra a Categories i toca l’estrella ☆ per afegir-lo aquí.', 'No favourites yet. Search a food or open Categories and tap the star ☆ to add it here.', 'Aún no tienes favoritos. Busca un alimento o entra en Categorías y toca la estrella ☆ para añadirlo aquí.'],
+  impdiet: ['Importa una dieta', 'Import a diet', 'Importar una dieta'], impdieth: ['Carrega el fitxer de la dieta (.json) o enganxa’n el text. Els àpats es planifiquen al calendari i la llista de la compra s’omple sola.', 'Load the diet file (.json) or paste its text. Meals are planned in the calendar and the shopping list fills itself.', 'Carga el archivo de la dieta (.json) o pega su texto. Las comidas se planifican en el calendario y la lista de la compra se rellena sola.'], pickfile: ['Tria el fitxer', 'Choose file', 'Elegir archivo'], pastediet: ['…o enganxa aquí el text de la dieta', '…or paste the diet text here', '…o pega aquí el texto de la dieta'], dietstart: ['Comença el dia', 'Start on', 'Empieza el día'], dietweeks: ['Setmanes (es repeteix)', 'Weeks (repeats)', 'Semanas (se repite)'], dietrepl: ['Substitueix el que ja tinc planificat aquests dies', 'Replace what I already planned on those days', 'Sustituir lo que ya tengo planificado esos días'], dietbad: ['No he pogut llegir aquesta dieta. Revisa el fitxer.', 'I could not read this diet. Check the file.', 'No he podido leer esta dieta. Revisa el archivo.'], dietdone: ['àpats planificats en %s dies', 'meals planned over %s days', 'comidas planificadas en %s días'], dietmiss: ['Aliments que no he trobat (s’han saltat)', 'Foods not found (skipped)', 'Alimentos no encontrados (omitidos)'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -280,6 +281,52 @@ function buildFood(f, g, type, day) { const it = mkItem(f, g); return fromItems(
 function buildRecipe(r, type, day) {
   const items = r.items.map(i => { const f = foodById(i.f); return f ? mkItem(f, i.g) : null; }).filter(Boolean);
   const e = fromItems(items, { day, type, title: r.name, recipe: true }); if (S.rphotos[r.id]) e.photo = S.rphotos[r.id]; return e;
+}
+const MEAL_ALIAS = { esmorzar: 'Esmorzar', breakfast: 'Esmorzar', desayuno: 'Esmorzar', dinar: 'Dinar', lunch: 'Dinar', comida: 'Dinar', almuerzo: 'Dinar', berenar: 'Berenar', snack: 'Berenar', merienda: 'Berenar', sopar: 'Sopar', dinner: 'Sopar', cena: 'Sopar', altres: 'Altres', other: 'Altres', otros: 'Altres' };
+function findFood(x) {
+  const all = allFoods();
+  if (x.id) { const f = all.find(f => f.id === x.id); if (f) return f; }
+  const n = norm(x.food || x.name || x.n || ''); if (!n) return null;
+  let f = all.find(f => [f.name, f.nameCA, f.nameEN].some(v => norm(v) === n)); if (f) return f;
+  const ws = n.split(/[\s,]+/).filter(w => w.length > 1);
+  return all.find(f => ws.every(w => hay(f).includes(w))) || null;
+}
+// Converteix un fitxer de dieta en menjars planificats
+function importDiet(j, start, weeks, replace) {
+  if (!j || !Array.isArray(j.days)) throw new Error('format');
+  const out = [], missing = new Set(); let n = 0;
+  const maxOff = Math.max(...j.days.map((d, i) => +d.day || i + 1));
+  const span = maxOff <= 7 ? 7 : maxOff;
+  for (let w = 0; w < Math.max(1, weeks); w++) j.days.forEach((d, i) => {
+    const off = (+d.day || i + 1) - 1 + w * span, day = d.date && w === 0 && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : addDays(start, off);
+    (d.meals || []).forEach(m => {
+      const type = MEAL_ALIAS[norm(m.type)] || (MEALS.includes(m.type) ? m.type : 'Altres');
+      const items = (m.items || []).map(it => { const f = findFood(it); if (!f) { missing.add(it.food || it.name || it.id || '?'); return null; } return mkItem(f, +it.g || 100); }).filter(Boolean);
+      if (items.length) { out.push(fromItems(items, { day, type, title: m.title || items.map(i => i.n).slice(0, 2).join(' + '), recipe: false })); n++; }
+    });
+  });
+  if (replace) { const days = new Set(out.map(e => e.day)); S.planned = S.planned.filter(p => !days.has(p.day)); }
+  out.forEach(planEntry);
+  return { meals: n, days: new Set(out.map(e => e.day)).size, missing: [...missing] };
+}
+function importDietSheet() {
+  const sh = openSheet(t('impdiet'), `<p class="muted small">${t('impdieth')}</p>
+    <button class="btn" id="df" style="width:100%;margin-bottom:10px">📄 ${t('pickfile')}</button>
+    <textarea id="dt" rows="6" placeholder="${esc(t('pastediet'))}" style="width:100%;font-size:14px;font-family:ui-monospace,monospace" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="card" style="margin-top:12px"><div class="row"><div class="grow">${t('dietstart')}</div><input type="date" id="ds" value="${today()}" style="width:auto"></div>
+      <div class="row"><div class="grow">${t('dietweeks')}</div><input type="text" inputmode="numeric" id="dw" value="1" class="numbox" style="width:60px!important;text-align:center"></div>
+      <label class="row" style="border:0"><span class="grow">${t('dietrepl')}</span><input type="checkbox" id="dr" checked style="width:26px;height:26px"></label></div>
+    <button class="btn primary" id="dgo">${t('impdiet')}</button><div id="dres" style="margin-top:12px"></div>`, { tall: true });
+  const q = x => sh.body.querySelector(x);
+  q('#df').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.onchange = async () => { q('#dt').value = await i.files[0].text(); }; i.click(); };
+  q('#dgo').onclick = () => {
+    let j; try { j = JSON.parse(q('#dt').value.trim()); } catch (e) { q('#dres').innerHTML = `<p class="red center">${t('dietbad')}</p>`; return; }
+    try {
+      const wk = Math.min(Math.max(Math.round(num(q('#dw').value)) || 1, 1), 12), start = q('#ds').value || today();
+      const r = importDiet(j, start, wk, q('#dr').checked); save(); render();
+      q('#dres').innerHTML = `<div class="card center"><div class="big" style="font-size:34px;font-weight:800">${r.meals}</div><div class="muted">${t('dietdone', r.days)}</div></div>${r.missing.length ? `<p class="amber small">${t('dietmiss')}: ${esc(r.missing.join(', '))}</p>` : ''}`;
+    } catch (e) { q('#dres').innerHTML = `<p class="red center">${t('dietbad')}</p>`; }
+  };
 }
 function planEntry(e) { S.planned.push(Object.assign({ id: uid(), ts: Date.now() }, e)); }
 function markEaten(p) {
@@ -469,7 +516,7 @@ class Picker {
         this.lim = this.lim || 40; html += `<div class="card">${list.length ? list.slice(0, this.lim).map(f => this.row(f)).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > this.lim ? `<button class="row" style="width:100%" data-more><span class="grow brand center">${t('showmore')} (${list.length - this.lim})</span></button>` : ''}</div>`;
       }
       if (!q && this.cat !== 'Tot' && this.cat !== 'Favorits') html = `<div class="card"><button class="row" style="width:100%" data-catall><span class="grow brand" style="text-align:left">‹ ${t('cats')} · ${esc(t('cat.' + this.cat))}</span></button></div>` + html;
-      if (shortcuts) html = `<div class="card"><button class="row" style="width:100%" data-custom><span class="thumb">＋</span><span class="grow">${t('custom')}</span></button><button class="row" style="width:100%" data-cats><span class="thumb">📁</span><span class="grow">${t('cats')}</span><span class="muted">›</span></button></div>` + html;
+      if (shortcuts) html = `<div class="card"><button class="row" style="width:100%" data-custom><span class="thumb">＋</span><span class="grow">${t('custom')}</span></button><button class="row" style="width:100%" data-impdiet><span class="thumb">📥</span><span class="grow">${t('impdiet')}</span><span class="muted">›</span></button><button class="row" style="width:100%" data-cats><span class="thumb">📁</span><span class="grow">${t('cats')}</span><span class="muted">›</span></button></div>` + html;
     }
     if (q.length >= 3 && this.cat === 'Tot' && !this.o.noOff) html += `<h2>${t('offsec')}</h2><div id="off" class="card"><button class="row" style="width:100%;border:0" id="offb"><span class="thumb">🔍</span><span class="grow">${t('offsearch', esc(this.q.trim()))}</span></button></div>`;
     const res = this.el.querySelector('#res'); res.innerHTML = html;
@@ -478,6 +525,7 @@ class Picker {
     res.querySelectorAll('[data-star]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.star, i = S.favs.indexOf(id); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(id); save(); this.results(); });
     const mo = res.querySelector('[data-more]'); if (mo) mo.onclick = () => { this.lim += 60; this.results(); };
     const cb = res.querySelector('[data-catall]'); if (cb) cb.onclick = () => { this.cat = 'Tot'; this.showCats = true; this.results(); };
+    const idb = res.querySelector('[data-impdiet]'); if (idb) idb.onclick = importDietSheet;
     const cs = res.querySelector('[data-cats]'); if (cs) cs.onclick = () => { this.showCats = true; this.results(); };
     const c = res.querySelector('[data-custom]'); if (c) c.onclick = () => customFoodSheet(f => this.o.onPick(f));
   }
@@ -1461,7 +1509,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v67</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v68</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
