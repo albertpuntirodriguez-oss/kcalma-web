@@ -216,6 +216,7 @@ const I = {
   doneall: ['Marca tot l’exercici', 'Mark the whole exercise', 'Marcar todo el ejercicio'],
   startrest: ['Inicia', 'Start', 'Iniciar'],
   back2: ['Enrere', 'Back', 'Atrás'],
+  exlibrary: ['Biblioteca d’exercicis', 'Exercise library', 'Biblioteca de ejercicios'], exlibraryh: ['Mira com es fa cada exercici, amb fotos i la màquina.', 'See how each exercise is done, with photos and equipment.', 'Mira cómo se hace cada ejercicio, con fotos y la máquina.'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -992,6 +993,7 @@ function viewExercise() {
   return `<h1>${t('exercise')}</h1>
     ${S.draft ? `<div class="card" style="border:1.5px solid var(--accent)"><div class="row" style="border:0"><div class="grow"><b>${t('resume')}</b><div class="muted small">${esc(S.draft.name)}</div></div><button class="btn" data-resume>${t('resumebtn')}</button></div></div>` : ''}
     ${!S.routines.length && !(S.rtCats || []).length ? `<div class="card center" style="padding:24px 16px"><div style="font-size:42px">🏋️</div><p class="bold" style="margin:8px 0">${t('exempty')}</p><p class="muted small" style="margin:0">${t('exemptyh')}</p></div>` : ''}
+    <div class="card"><button class="row" style="width:100%;border:0" data-exlib><span class="thumb">📖</span><span class="grow" style="text-align:left">${t('exlibrary')}<div class="muted small">${t('exlibraryh')}</div></span><span class="muted">›</span></button></div>
     <h2>${t('rtcats')}</h2><p class="muted small" style="margin:-4px 4px 8px">${t('rtcatsh')}</p><div class="card"><button class="row" style="width:100%" data-newcat><span class="thumb">📁</span><span class="grow">${t('rtnewcat')}</span></button>
       ${(S.rtCats || []).map(c => { const rs = S.routines.filter(r => r.cat === c.id), open = RTOPEN[c.id]; return `<div class="row" data-cat="${c.id}" style="cursor:pointer"><div class="thumb">📁</div><div class="grow bold">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></div><button class="muted" data-catmenu="${c.id}" style="font-size:22px;padding:4px 10px">⋯</button><span class="muted">${open ? '⌄' : '›'}</span></div>${open ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(r => rtRow(r)).join('')}<button class="row" style="width:100%" data-newin="${c.id}"><span class="thumb">＋</span><span class="grow brand">${t('rtnewin')}</span></button></div>` : ''}`; }).join('')}</div>
     <h2>${t('routines')}</h2><p class="muted small" style="margin:-4px 4px 8px">${t('rtsh')}</p><div class="card"><button class="row" style="width:100%" data-newroutine><span class="thumb">＋</span><span class="grow">${t('newroutine')}</span></button>
@@ -1011,6 +1013,7 @@ function bindExercise() {
   const q = x => app.querySelector(x);
   q('#ab').onchange = e => { S.addBurned = e.target.checked; save(); };
   app.querySelectorAll('[data-exdel]').forEach(b => b.onclick = () => { S.workouts = S.workouts.filter(w => w.id !== b.dataset.exdel); save(); render(); });
+  q('[data-exlib]').onclick = () => exPicker(() => {}, true);
   q('[data-newroutine]').onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim(), items: [] }; S.routines.push(r); save(); render(); routineSheet(r.id); });
   q('[data-newcat]').onclick = () => askText(t('rtnewcat'), t('rtcatname'), '', n => { if (!n.trim()) return; S.rtCats = S.rtCats || []; const c = { id: 'rc' + uid(), name: n.trim() }; S.rtCats.push(c); RTOPEN[c.id] = true; save(); render(); });
   app.querySelectorAll('[data-cat]').forEach(r => r.onclick = e => { if (e.target.closest('[data-catmenu]')) return; RTOPEN[r.dataset.cat] = !RTOPEN[r.dataset.cat]; render(); });
@@ -1145,7 +1148,7 @@ async function exInfoSheet(k) {
 }
 
 // selector d'exercicis (per múscul + buscador)
-function exPicker(cb) {
+function exPicker(cb, browse) {
   const sh = openSheet(t('exlib'), `<input type="search" id="q" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}"><div class="chips" id="mc" style="margin-top:8px"></div><div id="ol"></div>
     <div class="lbl">${t('customex')}</div><div class="field"><input type="text" id="own" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" id="ownok">${t('save')}</button></div>`, { tall: true });
   let mus = null;
@@ -1156,7 +1159,7 @@ function exPicker(cb) {
     sh.body.querySelector('#ol').innerHTML = items.length ? `<div class="card" style="padding:4px 16px">${items.map(r => `<div class="row" style="cursor:pointer" data-ex="${r[0]}"><span class="grow">${esc(r[2 + LI[S.lang]])}<div class="muted small">${esc(mname(r[1]))}${EXINFO && EXINFO[r[0]] && EXINFO[r[0]].e ? ' · ' + esc(eqLabel(EXINFO[r[0]].e)) : ''}</div></span><button data-info="${r[0]}" style="font-size:22px;padding:4px 8px" class="brand">ⓘ</button></div>`).join('')}</div>`
       : `<p class="muted center">${t('none')}</p>${q ? `<button class="btn" id="useq" style="width:100%">+ ${esc(sh.body.querySelector('#q').value.trim())}</button>` : ''}`;
     sh.body.querySelectorAll('[data-mu]').forEach(b => b.onclick = () => { mus = b.dataset.mu || null; list(); });
-    sh.body.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { sh.close(); cb(libEx(LIBMAP[b.dataset.ex])); });
+    sh.body.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { if (browse) { exInfoSheet(b.dataset.ex); return; } sh.close(); cb(libEx(LIBMAP[b.dataset.ex])); });
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = e => { e.stopPropagation(); exInfoSheet(b.dataset.info); });
     const uq = sh.body.querySelector('#useq'); if (uq) uq.onclick = () => custom(sh.body.querySelector('#q').value.trim());
   };
@@ -1458,7 +1461,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v64</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v66</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;

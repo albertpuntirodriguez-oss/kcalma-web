@@ -171,3 +171,7 @@ button { -webkit-tap-highlight-color: transparent; }
 /* es llisca de setmana a setmana: només els dilluns són punt d'aturada */
 .wkcol { scroll-snap-align: none; }
 .wkcol:nth-child(7n+1) { scroll-snap-align: start; scroll-snap-stop: always; }
+
+/* sota la barra de pestanyes no es veu res: fons opac de punta a punta */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(88px + var(--safe-b)); background: var(--bg); z-index: 9; pointer-events: none; }
+.tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 10; }
