@@ -223,6 +223,8 @@ const I = {
   favrecipes: ['Receptes preferides', 'Favourite recipes', 'Recetas favoritas'], nofavrec: ['Encara no tens receptes preferides. Toca l’estrella ☆ d’una recepta per afegir-la aquí.', 'No favourite recipes yet. Tap the star ☆ of a recipe to add it here.', 'Aún no tienes recetas favoritas. Toca la estrella ☆ de una receta para añadirla aquí.'], favrecipe0: ['Preferida', 'Favourite', 'Favorita'], favrecipe1: ['Preferida', 'Favourite', 'Favorita'], searchr: ['Busca una recepta…', 'Search a recipe…', 'Busca una receta…'],
   rmtoday: ['Treu l’entrenament d’avui', 'Remove today’s workout', 'Quitar el entrenamiento de hoy'], rmtodayask: ['Treure aquest entrenament d’avui? La rutina no s’esborra, només deixa de ser l’entrenament d’avui.', 'Remove this workout from today? The routine is not deleted, it just stops being today’s workout.', '¿Quitar este entrenamiento de hoy? La rutina no se borra, solo deja de ser el entrenamiento de hoy.'],
   favshort: ['Preferides', 'Favourites', 'Favoritas'], mineshort: ['Meves', 'Mine', 'Mías'], builtshort: ['Predefinides', 'Built-in', 'Predefinidas'],
+  restsecs: ['Temps (s)', 'Time (s)', 'Tiempo (s)'],
+  addtrain: ['Afegeix un entrenament', 'Add a workout', 'Añadir un entrenamiento'], otheract: ['Cardio, esports d’equip, HYROX i altres', 'Cardio, team sports, HYROX and more', 'Cardio, deportes de equipo, HYROX y más'], trainfree2b: ['Exercici lliure (crea la rutina ara)', 'Free workout (build the routine now)', 'Ejercicio libre (crea la rutina ahora)'], planact: ['Planifica una activitat', 'Plan an activity', 'Planifica una actividad'], actdone: ['Fet', 'Done', 'Hecho'], actmark: ['Marca com a fet', 'Mark as done', 'Marcar como hecho'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -373,6 +375,8 @@ const SUBS = {
       ['El·líptica', 'Elliptical', 'Elíptica', 5], ['Natació', 'Swimming', 'Natación', 6.5], ['Aquagym', 'Aqua aerobics', 'Aquagym', 5.5], ['Màquina de rem', 'Rowing machine', 'Máquina de remo', 7],
       ['Màquina d’escales', 'Stair climber', 'Escaladora', 8.8], ['Saltar a la corda', 'Jump rope', 'Saltar la cuerda', 11], ['Aeròbic', 'Aerobics', 'Aeróbic', 6.5], ['Zumba', 'Zumba', 'Zumba', 6.5],
       ['Ball', 'Dance', 'Baile', 5], ['Patinatge', 'Skating', 'Patinaje', 7], ['Esquí de fons', 'Cross-country skiing', 'Esquí de fondo', 8], ['Boxa cardio', 'Cardio boxing', 'Boxeo cardio', 7.8]],
+  3: [['Ioga', 'Yoga', 'Yoga', 3], ['Pilates', 'Pilates', 'Pilates', 3.5], ['Escalada', 'Climbing', 'Escalada', 8], ['Boxa', 'Boxing', 'Boxeo', 9], ['Arts marcials', 'Martial arts', 'Artes marciales', 10], ['Calistènia', 'Calisthenics', 'Calistenia', 6], ['Atletisme', 'Athletics', 'Atletismo', 8], ['Estiraments / mobilitat', 'Stretching / mobility', 'Estiramientos / movilidad', 2.5]],
+  4: [['HYROX', 'HYROX', 'HYROX', 9.5], ['CrossFit', 'CrossFit', 'CrossFit', 8.5], ['HIIT', 'HIIT', 'HIIT', 8.5], ['Circuit training', 'Circuit training', 'Circuit training', 7.5], ['Tabata', 'Tabata', 'Tabata', 9], ['Boot camp', 'Boot camp', 'Boot camp', 8]],
   2: [['Futbol', 'Football', 'Fútbol', 7], ['Futbol sala', 'Futsal', 'Fútbol sala', 7.5], ['Bàsquet', 'Basketball', 'Baloncesto', 6.5], ['Handbol', 'Handball', 'Balonmano', 8], ['Voleibol', 'Volleyball', 'Voleibol', 4],
       ['Rugbi', 'Rugby', 'Rugby', 8.3], ['Pàdel', 'Padel', 'Pádel', 6], ['Tennis', 'Tennis', 'Tenis', 7.3], ['Hoquei', 'Hockey', 'Hockey', 8], ['Waterpolo', 'Water polo', 'Waterpolo', 10], ['Beisbol', 'Baseball', 'Béisbol', 5]]
 };
@@ -797,7 +801,7 @@ function savedRoutinesSheet() {
     const qq = sh.body.querySelector('#rtq'); if (qq) qq.oninput = () => { const v = norm(qq.value).trim(); sh.body.querySelectorAll('.swrap').forEach(w => { w.style.display = !v || norm(w.textContent).includes(v) ? '' : 'none'; }); };
     sh.body.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
     const card = sh.body.querySelector('#rl'); if (!card) return;
-    makeSwipeDelete([...sh.body.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); Object.keys(S.trainPlan || {}).forEach(k => { if (S.trainPlan[k] === id) delete S.trainPlan[k]; }); save(); draw(); });
+    makeSwipeDelete([...sh.body.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); planDropRoutine(id); save(); draw(); });
     makeSortable(card, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
   };
   sh.refresh = draw; draw();
@@ -837,15 +841,42 @@ function burnedSheet(day) {
   };
   draw();
 }
+// plans d'entrenament d'un dia: llista d'entrades {k:'r', id} (rutina) o {k:'a', id, type, name, min, int} (activitat)
+const planOf = day => { const p = (S.trainPlan || {})[day]; return !p ? [] : Array.isArray(p) ? p : [{ k: 'r', id: p }]; };
+function planSet(day, arr) { S.trainPlan = S.trainPlan || {}; if (arr.length) S.trainPlan[day] = arr; else delete S.trainPlan[day]; save(); }
+function planAddRoutine(day, id) { const a = planOf(day).slice(); if (!a.some(e => e.k === 'r' && e.id === id)) { a.push({ k: 'r', id }); planSet(day, a); } }
+function planAddActivity(day, act) { const a = planOf(day).slice(); a.push(Object.assign({ k: 'a', id: uid() }, act)); planSet(day, a); }
+function planRemove(day, idx) { const a = planOf(day).slice(); a.splice(idx, 1); planSet(day, a); }
+function planDropRoutine(id) { Object.keys(S.trainPlan || {}).forEach(k => planSet(k, planOf(k).filter(e => !(e.k === 'r' && e.id === id)))); }
+function makeTemplRoutine(tp) { const r = { id: 'rt' + uid(), name: tp.n, cat: '', items: tp.k.map(k => Object.assign(libEx(LIBMAP[k]), { sets: [0, 1, 2].map(() => ({ r: tp.r, kg: 0, rir: '' })), ss: false, rest: 0 })).filter(x => x.k) }; S.routines.push(r); save(); return r; }
+function addTrainingFlow(day, after) {
+  const fin = () => { render(); if (after) after(); };
+  actionSheet(t('addtrain'), [
+    { label: '📋 ' + t('templ'), run: () => setTimeout(() => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = makeTemplRoutine(tp); planAddRoutine(day, r.id); fin(); } }))), 250) },
+    { label: '🗂️ ' + t('savedroutines'), run: () => setTimeout(() => S.routines.length ? savedWorkoutsSheet(r => { planAddRoutine(day, r.id); fin(); }) : toast(t('noroutines')), 250) },
+    { label: '⚡ ' + t('trainfree2b'), run: () => setTimeout(() => askText(t('trainfree'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('trainfree'), items: [], cat: '' }; S.routines.push(r); planAddRoutine(day, r.id); render(); if (after) after(); routineSheet(r.id); }), 250) },
+    { label: '🏃 ' + t('otheract'), run: () => setTimeout(() => workoutSheet({ plan: true, onSave: act => { planAddActivity(day, act); fin(); } }), 250) }
+  ]);
+}
+const planRowHTML = (e, i) => { if (e.k === 'r') { const r = S.routines.find(x => x.id === e.id); return r ? `<div class="row"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${r.items.length} ${t('exercises')}</div></div><button class="red" data-trdel="${i}">✕</button></div>` : ''; }
+  return `<div class="row"><div class="thumb">🏃</div><div class="grow">${esc(e.name) || t('wp_t' + e.type)}<div class="muted small">${t('wp_t' + e.type)} · ${e.min} min · ${t('wp_i' + e.int)}</div></div><button class="red" data-trdel="${i}">✕</button></div>`; };
 function trainToday0(d) {
-  const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]);
-  if (!r) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p>`}${S.draft ? `<button class="btn primary" id="trainPick">${t('traincont')}</button>` : `<button class="btn primary" id="addRt">${t('addroutine')}</button><p></p><button class="btn" id="newRt" style="width:100%">${t('createroutine')}</button><p></p><button class="row" id="freeW" style="width:100%;border:0"><span class="grow brand center">${t('trainfree')}</span></button>`}</div>`;
-  normItems(r.items);
-  const done = S.sessions.some(x => x.day === d && x.routineId === r.id && S.workouts.some(w => sesOf(w) && sesOf(w).id === x.id)), cont = S.draft && S.draft.routineId === r.id;
-  return `<h2>${t('traintoday')}</h2><div class="card"><div class="row" style="border:0;padding:0 0 6px"><div class="grow bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div><button class="red" id="trainRm" style="font-size:22px" aria-label="${t('rmtoday')}">✕</button></div>
-    ${r.items.map(it => `<div class="row small"><div class="grow">${esc(exLabel(it))}</div><div class="muted">${it.sets.length} × ${esc([...new Set(it.sets.map(z => z.r))].join('/'))}</div></div>`).join('')}
-    <p class="muted small">${t('trainhint')}</p>
-    ${r.items.length ? `<button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button>` : `<button class="btn primary" id="trainEdit">${t('addexercises')}</button>`}${cont ? '' : `<p></p><button class="btn" id="trainPick" style="width:100%">${t('trainother')}</button>`}</div>`;
+  const plan = planOf(d);
+  const cards = plan.map((e, i) => {
+    if (e.k === 'r') {
+      const r = S.routines.find(x => x.id === e.id); if (!r) return '';
+      normItems(r.items);
+      const done = S.sessions.some(x => x.day === d && x.routineId === r.id && S.workouts.some(w => sesOf(w) && sesOf(w).id === x.id)), cont = S.draft && S.draft.routineId === r.id;
+      return `<div class="card"><div class="row" style="border:0;padding:0 0 6px"><div class="grow bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div><button class="red" data-trm="${i}" style="font-size:22px" aria-label="${t('rmtoday')}">✕</button></div>
+        ${r.items.map(it => `<div class="row small"><div class="grow">${esc(exLabel(it))}</div><div class="muted">${it.sets.length} × ${esc([...new Set(it.sets.map(z => z.r))].join('/'))}</div></div>`).join('')}
+        ${r.items.length ? `<button class="btn primary" data-tgo="${r.id}" style="margin-top:10px">${cont ? t('traincont') : t('trainstart')}</button>` : `<button class="btn primary" data-ted="${r.id}" style="margin-top:10px">${t('addexercises')}</button>`}</div>`;
+    }
+    const adone = S.workouts.some(w => w.aid === e.id);
+    return `<div class="card"><div class="row" style="border:0;padding:0 0 6px"><div class="grow"><div class="bold" style="font-size:18px">🏃 ${esc(e.name) || t('wp_t' + e.type)} ${adone ? '✅' : ''}</div><div class="muted small">${t('wp_t' + e.type)} · ${e.min} min · ${t('wp_i' + e.int)} · ~${r0(burnedKcal(e.type, e.min, e.int, e.name))} kcal</div></div><button class="red" data-trm="${i}" style="font-size:22px" aria-label="${t('rmtoday')}">✕</button></div>
+      <button class="btn ${adone ? '' : 'primary'}" data-adone="${i}" style="margin-top:6px">${adone ? '✅ ' + t('actdone') : '✓ ' + t('actmark')}</button></div>`;
+  }).join('');
+  if (!cards) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p><button class="btn primary" id="trainPick">${t('traincont')}</button>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p><button class="btn primary" id="addTrain">＋ ${t('addtrain')}</button><p></p><button class="row" id="freeW" style="width:100%;border:0"><span class="grow brand center">${t('trainfree')}</span></button>`}</div>`;
+  return `<h2>${t('traintoday')}</h2>${cards}<button class="btn" id="addTrain" style="width:100%;margin-bottom:10px">＋ ${t('addtrain')}</button>`;
 }
 function plannedRow(p) {
   return `<div class="row"><div class="grow">${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
@@ -886,21 +917,18 @@ function bindToday() {
   });
   app.querySelectorAll('[data-supp]').forEach(b => b.onclick = () => { const l = S.suppLog[d] = S.suppLog[d] || []; const i = l.indexOf(b.dataset.supp); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.supp); save(); render(); });
   bindPlanned(app);
-  const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
+  app.querySelectorAll('[data-tgo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.tgo); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); });
+  app.querySelectorAll('[data-ted]').forEach(b => b.onclick = () => routineSheet(b.dataset.ted));
+  app.querySelectorAll('[data-trm]').forEach(b => b.onclick = () => { if (!confirm(t('rmtodayask'))) return; planRemove(d, +b.dataset.trm); render(); });
+  app.querySelectorAll('[data-adone]').forEach(b => b.onclick = () => { const e = planOf(d)[+b.dataset.adone]; if (!e) return; const ex = S.workouts.find(w => w.aid === e.id); if (ex) S.workouts = S.workouts.filter(w => w !== ex); else S.workouts.push({ id: uid(), day: d, ts: Date.now(), type: e.type, min: e.min, int: e.int, name: e.name || '', aid: e.id, kcal: burnedKcal(e.type, e.min, e.int, e.name) }); save(); render(); });
+  const at = app.querySelector('#addTrain'); if (at) at.onclick = () => addTrainingFlow(d);
   const bu = app.querySelector('[data-burned]'); if (bu) bu.onclick = () => burnedSheet(d);
   const ea = app.querySelector('[data-exadd]'); if (ea) ea.onclick = () => workoutSheet();
   const qb = app.querySelector('#quickBtn'); if (qb) qb.onclick = () => quickFlow(d, null);
-  const ar = app.querySelector('#addRt'); if (ar) ar.onclick = () => { if (!S.routines.length) { toast(t('noroutines')); return; } savedWorkoutsSheet(r => { S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); }); };
-  const nr = app.querySelector('#newRt'); if (nr) nr.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: '' }; S.routines.push(r); S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); routineSheet(r.id); });
   const fw = app.querySelector('#freeW'); if (fw) fw.onclick = () => startSession(null);
-  const rm = app.querySelector('#trainRm'); if (rm) rm.onclick = () => { if (!confirm(t('rmtodayask'))) return; if (S.trainPlan) delete S.trainPlan[d]; save(); render(); };
   const dd = app.querySelector('#draftDel'); if (dd) dd.onclick = () => { if (!confirm(t('discardask'))) return; S.draft = null; save(); render(); };
-  const te = app.querySelector('#trainEdit'); if (te) te.onclick = () => routineSheet((S.trainPlan || {})[d]);
   const dg = app.querySelector('#draftGo'); if (dg) dg.onclick = () => sessionSheet();
-  const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
-    if (S.draft) { sessionSheet(); return; }
-    actionSheet(t('trainpick'), [{ label: t('newworkout'), run: () => startSession(null) }, { label: t('savedworkouts'), run: () => setTimeout(savedWorkoutsSheet, 250) }]);
-  };
+  const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => sessionSheet();
   const bk = app.querySelector('#bknow'); if (bk) { bk.onclick = () => exportBackup(); app.querySelector('#bklater').onclick = () => { S.backupSnooze = Date.now() + 3 * 864e5; save(); render(); }; }
   app.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { S.water[d] = Math.max((S.water[d] || 0) + +b.dataset.water, 0); save(); render(); });
 }
@@ -1135,11 +1163,11 @@ function bindExercise() {
     { label: t('movedn'), run: () => { const i = S.rtCats.indexOf(c); if (i < S.rtCats.length - 1) { [S.rtCats[i + 1], S.rtCats[i]] = [S.rtCats[i], S.rtCats[i + 1]]; save(); render(); } } },
     { label: t('rtdelcat'), run: () => { S.routines.forEach(r => { if (r.cat === c.id) r.cat = ''; }); S.rtCats = S.rtCats.filter(x => x.id !== c.id); save(); render(); } }]); });
   app.querySelectorAll('[data-newin]').forEach(b => b.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: b.dataset.newin }; S.routines.push(r); save(); render(); routineSheet(r.id); }));
-  q('[data-templ]').onclick = () => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = { id: 'rt' + uid(), name: tp.n, cat: '', items: tp.k.map(k => Object.assign(libEx(LIBMAP[k]), { sets: [0, 1, 2].map(() => ({ r: tp.r, kg: 0, rir: '' })), ss: false, rest: 0 })).filter(x => x.k) }; S.routines.push(r); save(); render(); routineSheet(r.id); } })));
+  q('[data-templ]').onclick = () => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = makeTemplRoutine(tp); render(); routineSheet(r.id); } })));
   q('[data-impr]').onclick = importRoutine;
   q('[data-saved]').onclick = savedRoutinesSheet;
   app.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
-  makeSwipeDelete([...app.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); Object.keys(S.trainPlan || {}).forEach(k => { if (S.trainPlan[k] === id) delete S.trainPlan[k]; }); save(); render(); });
+  makeSwipeDelete([...app.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); planDropRoutine(id); save(); render(); });
   app.querySelectorAll('[data-session]').forEach(r => r.onclick = () => sessionDetail(r.dataset.session));
   q('[data-evol]').onclick = () => exEvolSheet();
 }
@@ -1230,7 +1258,7 @@ const fmtSet = z => `${z.r}×${fmt1(z.kg)} kg${z.rir !== undefined && z.rir !== 
 const rtLabel = r => { const c = (S.rtCats || []).find(x => x.id === r.cat); return c ? `${c.name} › ${r.name}` : r.name; };
 let RTOPEN = {};
 function normItems(items) { (items || []).forEach(it => { if (typeof it.sets === 'number') { it.sets = Array.from({ length: it.sets }, () => ({ r: it.r || 10, kg: it.kg || 0, rir: '' })); delete it.r; delete it.kg; } }); }
-function normAll() { S.trainPlan = S.trainPlan || {}; S.rtCats = S.rtCats || []; S.favRecipes = S.favRecipes || []; (S.routines || []).forEach(r => normItems(r.items)); }
+function normAll() { S.trainPlan = S.trainPlan || {}; Object.keys(S.trainPlan).forEach(k => { S.trainPlan[k] = planOf(k); }); S.rtCats = S.rtCats || []; S.favRecipes = S.favRecipes || []; (S.routines || []).forEach(r => normItems(r.items)); }
 function lastSets(k) { for (const x of sessionsDesc()) { const it = x.items.find(i => i.k === k); if (it && it.sets.length) return it.sets; } return null; }
 function bestKg(k, skipId) { let b = 0; S.sessions.forEach(x => { if (x.id === skipId) return; x.items.forEach(i => { if (i.k === k) i.sets.forEach(z => { if (z.kg > b) b = z.kg; }); }); }); return b; }
 
@@ -1294,7 +1322,7 @@ function routineSheet(id) {
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-radd="${ix}">${t('addset')}</button><button class="btn small" data-rrm="${ix}">${t('rmset')}</button></div>
         ${ix < r.items.length - 1 ? `<label class="row" style="border:0;padding:12px 0 0"><span class="grow">${t('superset')}</span><input type="checkbox" data-ss="${ix}" ${it.ss ? 'checked' : ''} style="width:26px;height:26px"></label>` : ''}</div>`).join('')}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
-      <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${(S.trainPlan || {})[today()] === r.id ? '✓ ' + t('addedtoday') : t('addtoday')}</button><p></p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dup" style="flex:1">${t('dupl')}</button><button class="btn" id="share" style="flex:1">${t('shareR')}</button></div><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
+      <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${planOf(today()).some(e => e.k === 'r' && e.id === r.id) ? '✓ ' + t('addedtoday') : t('addtoday')}</button><p></p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dup" style="flex:1">${t('dupl')}</button><button class="btn" id="share" style="flex:1">${t('shareR')}</button></div><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
     sh.body.scrollTop = top;
     const rc = sh.body.querySelector('#rcat'); if (rc) rc.onclick = () => actionSheet(t('rtcat'), [{ label: t('rtnone'), run: () => { r.cat = ''; save(); draw(); } }].concat(S.rtCats.map(c => ({ label: c.name, run: () => { r.cat = c.id; save(); draw(); } }))));
     sh.body.querySelector('#rn').onchange = e => { r.name = e.target.value.trim() || r.name; save(); };
@@ -1309,7 +1337,7 @@ function routineSheet(id) {
     sh.body.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.rrm]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-ss]').forEach(b => b.onchange = () => { r.items[+b.dataset.ss].ss = b.checked; save(); });
     sh.body.querySelector('#addx').onclick = () => exPicker(ex => { r.items.push(Object.assign(ex, { sets: [0, 1, 2].map(() => ({ r: 10, kg: 0, rir: '' })), ss: false })); save(); draw(); });
-    sh.body.querySelector('#go').onclick = () => { S.trainPlan = S.trainPlan || {}; S.trainPlan[today()] = r.id; save(); toast('✓ ' + t('addedtoday')); sh.close(); };
+    sh.body.querySelector('#go').onclick = () => { planAddRoutine(today(), r.id); toast('✓ ' + t('addedtoday')); sh.close(); };
     sh.body.querySelector('#del').onclick = () => { if (confirm(t('delroutine') + '?')) { S.routines = S.routines.filter(x => x.id !== id); save(); sh.close(); } };
   };
   draw();
@@ -1400,9 +1428,8 @@ function sessionSheet() {
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.rir" value="${z.rir === undefined || z.rir === null ? '' : z.rir}" placeholder="${t('rirl')}" class="numbox" style="width:50px!important;padding:9px 4px!important;text-align:center">
           <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:42px;padding:9px 10px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-addset="${ix}">${t('addset')}</button><button class="btn small" data-rep="${ix}">${t('repset')}</button><button class="btn small" data-rmset="${ix}">${t('rmset')}</button></div></div>`; }).join('')}
-      <div id="restbar" style="margin:6px 0 10px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
-        <button class="btn primary small" id="rstart" style="padding:8px 18px;width:auto;flex:none;margin-left:auto">▶ ${t('startrest')}</button>
-        <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(x => `<button class="chip ${((d.items[cur] && d.items[cur].rest) || S.restSec) === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}</div></div>
+      <div id="restbar" style="margin:6px 0 10px;background:var(--card2);border-radius:18px;padding:12px"><div style="display:flex;align-items:center;gap:10px"><b>${t('rest')}</b><span id="rt" class="bold" style="font-size:22px;min-width:60px">—</span><span class="grow" style="flex:1"></span><span class="muted small">${t('restsecs')}</span><input type="text" inputmode="numeric" autocomplete="off" id="rsec" value="${(d.items[cur] && d.items[cur].rest) || S.restSec}" class="numbox" style="width:76px!important;padding:9px 6px!important;text-align:center"></div>
+        <button class="btn primary" id="rstart" style="width:100%;margin-top:10px;padding:18px;font-size:19px;font-weight:800;border-radius:16px">▶ ${t('startrest')}</button></div>
       ${bar}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
       <button class="btn ${last && exDone(cur) ? 'primary' : ''}" id="fin" style="width:100%;padding:14px">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
@@ -1420,9 +1447,10 @@ function sessionSheet() {
     sh.body.querySelectorAll('[data-rmset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rmset]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-doneall]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.doneall], all = it.sets.every(z => z.done); it.sets.forEach(z => { z.done = !all; }); save(); if (!all && !it.ss) { restEnd = Date.now() + (it.rest || S.restSec) * 1000; restOver = 0; beepPrime(); } draw(); });
     sh.body.querySelectorAll('[data-rmx]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.rmx, 1); save(); draw(); });
-    sh.body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { const v = +b.dataset.rs; if (d.items[cur]) d.items[cur].rest = v; S.restSec = v; restEnd = Date.now() + v * 1000; restOver = 0; save(); beepPrime(); sh.body.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', +x.dataset.rs === v)); paintRB(); });
+    const secs = v => { v = String(v).trim(); const m = v.match(/^(\d+):(\d{1,2})$/); const n = m ? +m[1] * 60 + +m[2] : Math.round(num(v)); return Math.min(Math.max(n || 0, 5), 3600); };
+    sh.body.querySelector('#rsec').onchange = e => { const v = secs(e.target.value); e.target.value = v; if (d.items[cur]) d.items[cur].rest = v; S.restSec = v; save(); };
     const rsb = sh.body.querySelector('#rstart');
-    rsb.onclick = () => { if (restEnd) { restEnd = 0; restOver = 0; } else { const it = d.items[cur]; restEnd = Date.now() + ((it && it.rest) || S.restSec) * 1000; restOver = 0; beepPrime(); } paintRB(); };
+    rsb.onclick = () => { if (restEnd) { restEnd = 0; restOver = 0; } else { const inp = sh.body.querySelector('#rsec'); if (inp) { inp.dispatchEvent(new Event('change')); } const it = d.items[cur]; restEnd = Date.now() + ((it && it.rest) || S.restSec) * 1000; restOver = 0; beepPrime(); } paintRB(); };
     paintRB();
     sh.body.querySelector('#addx').onclick = () => exPicker(ex => { cur = d.items.length; const l = lastSets(ex.k); d.items.push(Object.assign(ex, { sets: [0, 1, 2].map(i => { const z = l && (l[i] || l[l.length - 1]); return { r: z ? z.r : 10, kg: z ? z.kg : 0, rir: '', done: false }; }) })); save(); draw(); });
     sh.body.querySelector('#fin').onclick = finish;
@@ -1502,9 +1530,9 @@ function weeklyVolHTML() {
   return `<h2>${t('weeklyvol')}</h2><div class="card">${keys.map(m => `<div class="macro"><div class="top"><span>${esc(mname(m))}</span><span class="muted">${acc[m].sets} ${t('setsdone')} · ${r0(acc[m].vol)} kg</span></div><div class="bar" style="height:6px"><i style="width:${acc[m].sets / max * 100}%"></i></div></div>`).join('')}</div>`;
 }
 
-function workoutSheet() {
+function workoutSheet(opts = {}) {
   let type = 0, min = 60, int = 1, name = '';
-  const sh = openSheet(t('exadd'), '');
+  const sh = openSheet(opts.plan ? t('planact') : t('exadd'), '');
   const draw = () => {
     sh.body.innerHTML = `<div class="lbl">${t('extype')}</div><div class="card" style="padding:4px 16px">${[0, 1, 2, 3, 4, 5].map(k => `<button class="row" style="width:100%" data-t="${k}"><span class="grow">${t('wp_t' + k)}${SUBS[k] && type === k && name ? `<div class="muted small">${esc(name)}</div>` : ''}</span>${type === k ? '<b class="brand">✓</b>' : ''}${SUBS[k] ? '<span class="muted">›</span>' : ''}</button>`).join('')}</div>
       <div class="lbl">${type === 5 ? t('exname5') : SUBS[type] ? t('exnameor') : t('exname')}</div><input type="text" id="exn" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('exnameph')}" value="${esc(name)}">
@@ -1534,7 +1562,7 @@ function workoutSheet() {
     sh.body.querySelector('#exn').oninput = e => { name = e.target.value; sh.body.querySelector('#ok').disabled = type === 5 && !name.trim(); };
     sh.body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { min = Math.max(10, Math.min(300, min + +b.dataset.m)); draw(); });
     sh.body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { int = +b.dataset.i; draw(); });
-    sh.body.querySelector('#ok').onclick = () => { S.workouts.push({ id: uid(), day: today(), ts: Date.now(), type, min, int, name: name.trim(), kcal: burnedKcal(type, min, int, name) }); save(); sh.close(); render(); };
+    sh.body.querySelector('#ok').onclick = () => { if (opts.plan) { sh.close(); opts.onSave({ type, min, int, name: name.trim() }); return; } S.workouts.push({ id: uid(), day: today(), ts: Date.now(), type, min, int, name: name.trim(), kcal: burnedKcal(type, min, int, name) }); save(); sh.close(); render(); };
   };
   draw();
 }
@@ -1575,7 +1603,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v77</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v79</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
@@ -1611,7 +1639,7 @@ function daySheet(day) {
       ${fut ? '' : `<button class="row" style="width:100%" data-a="food"><span class="thumb">＋</span><span class="grow">${t('addfood')}</span></button><button class="row" style="width:100%" data-a="quick"><span class="thumb">⚡</span><span class="grow">${t('quick')}</span></button>`}
       ${list.length ? `<button class="row" style="width:100%" data-a="delday"><span class="thumb">🗑️</span><span class="grow red">${t('delday')}</span></button>` : ''}
       ${!fut && day !== today() && list.length ? `<button class="row" style="width:100%" data-a="copy"><span class="thumb">⧉</span><span class="grow">${t('copytoday')}</span></button>` : ''}</div>
-      <h2>${t('trainday')}</h2><div class="card">${S.routines.length ? `<button class="row" style="width:100%" data-tp=""><span class="grow">${t('trainnone')}</span>${!(S.trainPlan || {})[day] ? '<b class="brand">✓</b>' : ''}</button>` + S.routines.map(r => `<button class="row" style="width:100%" data-tp="${r.id}"><span class="grow">${esc(rtLabel(r))}</span>${(S.trainPlan || {})[day] === r.id ? '<b class="brand">✓</b>' : ''}</button>`).join('') : `<p class="muted small" style="margin:6px 0">${t('trainmk')}</p>`}</div>
+      <h2>${t('trainday')}</h2><div class="card">${planOf(day).map((e, i) => planRowHTML(e, i)).join('')}<button class="row" style="width:100%" data-addtrain><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('addtrain')}</span></button></div>
       <h2>${t('planned')}</h2><div class="card">${plannedOn(day).map(p => plannedRow(p)).join('')}<button class="row" style="width:100%" data-a="plan"><span class="thumb">＋</span><span class="grow">${t('planmeal')}</span></button><p class="muted small" style="margin:6px 0 0">${t('plannothint')}</p></div>
       ${fut ? '' : `<h2>${t('weight')}</h2><div class="card"><div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="w" placeholder="${t('weightday')}" value="${dw ? dw.kg : ''}"><span>kg</span><button class="btn" id="wsave">${t('save')}</button></div></div>`}`;
     sh.body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { mutate(null, () => { S.meals = S.meals.filter(x => x.id !== b.dataset.del); }); });
@@ -1626,7 +1654,8 @@ function daySheet(day) {
     const rs = sh.body.querySelector('#dgreset'); if (rs) rs.onclick = () => mutate(null, () => { delete S.overrides[day]; });
     const eo = sh.body.querySelector('#exon'); eo.onchange = e => { if (e.target.checked) S.exceptions[day] = ''; else delete S.exceptions[day]; save(); draw(); render(); };
     const en = sh.body.querySelector('#exnote'); if (en) en.onchange = e => { S.exceptions[day] = e.target.value.trim(); save(); };
-    sh.body.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { S.trainPlan = S.trainPlan || {}; if (b.dataset.tp) S.trainPlan[day] = b.dataset.tp; else delete S.trainPlan[day]; save(); draw(); render(); });
+    sh.body.querySelectorAll('[data-trdel]').forEach(b => b.onclick = () => { planRemove(day, +b.dataset.trdel); draw(); render(); });
+    const atb = sh.body.querySelector('[data-addtrain]'); if (atb) atb.onclick = () => addTrainingFlow(day, () => { draw(); });
     bindPlanned(sh.body);
     const ws = sh.body.querySelector('#wsave');
     if (ws) ws.onclick = () => { const v = num(sh.body.querySelector('#w').value); if (v > 20 && v < 400) { mutate(null, () => setWeight(day, v)); } };
