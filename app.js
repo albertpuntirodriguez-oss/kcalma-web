@@ -210,6 +210,8 @@ const I = {
   addroutine: ['Afegeix una rutina', 'Add a routine', 'Añadir una rutina'], createroutine: ['Crea una rutina', 'Create a routine', 'Crear una rutina'],
   addexercises: ['Afegeix exercicis', 'Add exercises', 'Añadir ejercicios'],
   addtoday: ['Afegeix-la a l’entrenament d’avui', 'Add it to today’s workout', 'Añádela al entrenamiento de hoy'], addedtoday: ['Afegida a avui (comença des de Principal)', 'Added to today (start it from Home)', 'Añadida a hoy (empieza desde Principal)'],
+  activities: ['activitats', 'activities', 'actividades'], noburned: ['Avui encara no has fet cap activitat.', 'No activity logged today yet.', 'Hoy aún no has registrado ninguna actividad.'], burnedhow: ['És una estimació: depèn del tipus d’activitat, la durada, la intensitat i el teu pes.', 'This is an estimate: it depends on the activity type, duration, intensity and your weight.', 'Es una estimación: depende del tipo de actividad, la duración, la intensidad y tu peso.'],
+  intensity: ['Intensitat', 'Intensity', 'Intensidad'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -716,7 +718,25 @@ function savedWorkoutsSheet(pick) {
   draw();
 }
 function trainToday(d) {
-  return trainToday0(d) + `<div class="card"><button class="row" style="width:100%" data-exadd><span class="thumb">＋</span><span class="grow">${t('exadd')}</span></button><div class="row" style="border:0"><div class="grow">${t('exburned')}</div><div class="muted">${r0(burnedOn(d))} kcal</div></div></div>`;
+  return trainToday0(d) + `<div class="card"><button class="row" style="width:100%" data-exadd><span class="thumb">＋</span><span class="grow">${t('exadd')}</span></button><button class="row" style="width:100%;border:0" data-burned><span class="grow" style="text-align:left">${t('exburned')}</span><span class="muted">${r0(burnedOn(d))} kcal ›</span></button></div>`;
+}
+const sesOf = w => S.sessions.find(x => x.id === w.sid) || S.sessions.find(x => x.day === w.day && x.name === w.name && Math.abs(x.ts - w.ts) < 60000);
+function activityDetail(w) {
+  const ses = sesOf(w);
+  if (ses) { sessionDetail(ses.id); return; }
+  const sh = openSheet(esc(w.name) || t('wp_t' + w.type), `<div class="card"><div class="row"><div class="grow">${t('wp_t' + w.type)}</div></div><div class="row"><div class="grow">${t('duration')}</div><div>${w.min} min</div></div><div class="row"><div class="grow">${t('intensity')}</div><div>${t('wp_i' + w.int)}</div></div><div class="row"><div class="grow">${t('exburned')}</div><div class="bold">${r0(w.kcal)} kcal</div></div><div class="row" style="border:0"><div class="grow">${parseDay(w.day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div></div><p class="muted small center">${t('burnedhow')}</p>`);
+}
+function burnedSheet(day) {
+  const sh = openSheet(t('exburned'), '', { onClose: render });
+  const draw = () => {
+    const ws = S.workouts.filter(w => w.day === day).sort((a, b) => a.ts - b.ts), tot = ws.reduce((a, w) => a + w.kcal, 0);
+    sh.body.innerHTML = `<div class="card center"><div class="big" style="font-size:40px;font-weight:800">${r0(tot)} <span style="font-size:18px">kcal</span></div><div class="muted small">${ws.length} ${t('activities')}</div></div>
+      ${ws.length ? `<div class="card">${ws.map(w => { const ses = sesOf(w); return `<div class="row"><button class="grow" data-bo="${w.id}" style="text-align:left">${esc(w.name) || t('wp_t' + w.type)}<div class="muted small">${t('wp_t' + w.type)} · ${w.min} min · ${t('wp_i' + w.int)}${ses ? ` · ${ses.items.reduce((a, i) => a + i.sets.length, 0)} ${t('setsdone')}` : ''}</div></button><div class="bold">${r0(w.kcal)} kcal</div><span class="muted">›</span><button class="red" data-bd="${w.id}">✕</button></div>`; }).join('')}</div>` : `<p class="muted center">${t('noburned')}</p>`}
+      <p class="muted small center">${t('burnedhow')}</p>`;
+    sh.body.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => activityDetail(S.workouts.find(w => w.id === b.dataset.bo)));
+    sh.body.querySelectorAll('[data-bd]').forEach(b => b.onclick = () => { S.workouts = S.workouts.filter(w => w.id !== b.dataset.bd); save(); draw(); });
+  };
+  draw();
 }
 function trainToday0(d) {
   const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]);
@@ -768,6 +788,7 @@ function bindToday() {
   app.querySelectorAll('[data-supp]').forEach(b => b.onclick = () => { const l = S.suppLog[d] = S.suppLog[d] || []; const i = l.indexOf(b.dataset.supp); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.supp); save(); render(); });
   bindPlanned(app);
   const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
+  const bu = app.querySelector('[data-burned]'); if (bu) bu.onclick = () => burnedSheet(d);
   const ea = app.querySelector('[data-exadd]'); if (ea) ea.onclick = () => workoutSheet();
   const qb = app.querySelector('#quickBtn'); if (qb) qb.onclick = () => quickFlow(d, null);
   const ar = app.querySelector('#addRt'); if (ar) ar.onclick = () => { if (!S.routines.length) { toast(t('noroutines')); return; } savedWorkoutsSheet(r => { S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); }); };
@@ -1238,7 +1259,7 @@ function sessionSheet() {
     const minutes = Math.max(10, Math.min(300, Math.round((Date.now() - d.start) / 60000)));
     const x = { id: sid, day: today(), ts: Date.now(), name: d.name, routineId: d.routineId, minutes, items };
     S.sessions.push(x);
-    S.workouts.push({ id: uid(), day: today(), ts: Date.now(), type: 0, min: minutes, int: 1, name: d.name, kcal: burnedKcal(0, minutes, 1, '') });
+    S.workouts.push({ id: uid(), day: today(), ts: Date.now(), type: 0, min: minutes, int: 1, name: d.name, sid, kcal: burnedKcal(0, minutes, 1, '') });
     const rt = d.routineId && S.routines.find(r => r.id === d.routineId);
     if (rt) { normItems(rt.items); const changed = items.some(it => { const ri = rt.items.find(z => z.k === it.k); return ri && (ri.sets.length !== it.sets.length || it.sets.some((z, i) => !ri.sets[i] || ri.sets[i].kg !== z.kg || ri.sets[i].r !== z.r)); });
       if (changed && confirm(t('updroutine'))) { items.forEach(it => { const ri = rt.items.find(z => z.k === it.k); if (ri) ri.sets = it.sets.map(z => ({ r: z.r, kg: z.kg, rir: z.rir === undefined ? '' : z.rir })); }); } }
@@ -1366,7 +1387,7 @@ function calendarView(host) {
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:44px;right:44px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v52</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v54</p>`); };
     host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
     host.querySelector('#strip').onclick = () => { CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
