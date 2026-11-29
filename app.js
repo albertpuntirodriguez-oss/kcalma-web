@@ -222,6 +222,7 @@ const I = {
   savedroutines: ['Rutines guardades', 'Saved routines', 'Rutinas guardadas'], rtsh2: ['Pica una rutina per editar-la, arrossega ≡ per canviar l’ordre i llisca cap a l’esquerra per eliminar-la.', 'Tap a routine to edit it, drag ≡ to reorder and swipe left to delete.', 'Toca una rutina para editarla, arrastra ≡ para reordenar y desliza a la izquierda para eliminarla.'],
   favrecipes: ['Receptes preferides', 'Favourite recipes', 'Recetas favoritas'], nofavrec: ['Encara no tens receptes preferides. Toca l’estrella ☆ d’una recepta per afegir-la aquí.', 'No favourite recipes yet. Tap the star ☆ of a recipe to add it here.', 'Aún no tienes recetas favoritas. Toca la estrella ☆ de una receta para añadirla aquí.'], favrecipe0: ['Preferida', 'Favourite', 'Favorita'], favrecipe1: ['Preferida', 'Favourite', 'Favorita'], searchr: ['Busca una recepta…', 'Search a recipe…', 'Busca una receta…'],
   rmtoday: ['Treu l’entrenament d’avui', 'Remove today’s workout', 'Quitar el entrenamiento de hoy'], rmtodayask: ['Treure aquest entrenament d’avui? La rutina no s’esborra, només deixa de ser l’entrenament d’avui.', 'Remove this workout from today? The routine is not deleted, it just stops being today’s workout.', '¿Quitar este entrenamiento de hoy? La rutina no se borra, solo deja de ser el entrenamiento de hoy.'],
+  favshort: ['Preferides', 'Favourites', 'Favoritas'], mineshort: ['Meves', 'Mine', 'Mías'], builtshort: ['Predefinides', 'Built-in', 'Predefinidas'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -623,20 +624,11 @@ function addRecipeFlow(day, meal, plan) {
   const all = () => S.recipes.concat(RECIPES);
   const add = (r, m) => { sh.close(); mutate(null, () => { if (plan) planEntry(buildRecipe(r, m, day)); else addRecipeMeal(r, m, day); }); };
   const choose = r => meal ? add(r, meal) : actionSheet(r.name, MEALS.map(m => ({ label: t(m), run: () => add(r, m) })));
-  let open = null;   // quina categoria està oberta
   const draw = () => {
-    const favs = all().filter(r => (S.favRecipes || []).includes(r.id));
-    const head = (k, icon, label, n) => `<button class="row" style="width:100%" data-sec="${k}"><span class="thumb">${icon}</span><span class="grow bold" style="text-align:left">${label}<div class="muted small">${n}</div></span><span class="muted">${open === k ? '⌄' : '›'}</span></button>`;
-    const inner = k => k === 'fav' ? (favs.length ? favs.map(recRow).join('') : `<p class="muted small center" style="padding:12px 8px;margin:0">${t('nofavrec')}</p>`)
-      : k === 'mine' ? `<button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('newrecipe')}</span></button>${S.recipes.map(recRow).join('')}` : '';
-    sh.body.innerHTML = `<div class="card">${head('fav', '⭐', t('favrecipes'), favs.length)}${open === 'fav' ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${inner('fav')}</div>` : ''}
-      ${head('mine', '📝', t('mine'), S.recipes.length)}${open === 'mine' ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${inner('mine')}</div>` : ''}
-      <button class="row" style="width:100%" data-builtin><span class="thumb">📖</span><span class="grow bold" style="text-align:left">${t('builtin')}<div class="muted small">${RECIPES.length}</div></span><span class="muted">›</span></button></div>`;
-    sh.body.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { open = open === b.dataset.sec ? null : b.dataset.sec; draw(); });
-    sh.body.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; choose(all().find(x => x.id === el.dataset.r)); });
-    sh.body.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); draw(); });
-    const nw = sh.body.querySelector('[data-new]'); if (nw) nw.onclick = () => recipeEditor();
-    sh.body.querySelector('[data-builtin]').onclick = () => builtinRecipesSheet(choose);
+    const top = sh.body.scrollTop;
+    sh.body.innerHTML = recSegHTML(RSUB) + recBodyHTML(RSUB);
+    bindRecBody(sh.body, { redraw: draw, pick: choose });
+    sh.body.scrollTop = top;
   };
   sh.refresh = draw; draw();
 }
@@ -921,6 +913,21 @@ function viewFood() {
 let RCAT = null, HQ = '';
 const recRow = r => `<div class="row" data-r="${esc(r.id)}" style="cursor:pointer">${recThumb(r)}<div class="grow">${esc(r.name)}</div><div class="muted small">${r0(recipeKcal(r))} kcal</div><button class="muted" data-rstar="${esc(r.id)}" style="font-size:20px;padding:4px 8px">${(S.favRecipes || []).includes(r.id) ? '★' : '☆'}</button></div>`;
 function toggleFavRecipe(id) { S.favRecipes = S.favRecipes || []; const i = S.favRecipes.indexOf(id); if (i >= 0) S.favRecipes.splice(i, 1); else S.favRecipes.push(id); save(); }
+let RSUB = 'fav';
+const recSegHTML = sub => `<div class="seg" style="margin-bottom:12px">${[['fav', '⭐ ' + t('favshort')], ['mine', t('mineshort')], ['built', t('builtshort')]].map(([k, l]) => `<button data-rsub="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+function recBodyHTML(sub, inCat) {
+  const all = S.recipes.concat(RECIPES), ok = inCat || (() => true);
+  if (sub === 'fav') { const f = all.filter(r => (S.favRecipes || []).includes(r.id) && ok(r)); return f.length ? `<div class="card">${f.map(recRow).join('')}</div>` : `<div class="card center" style="padding:20px 16px"><p class="muted small" style="margin:0">${t('nofavrec')}</p></div>`; }
+  if (sub === 'mine') return `<div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('newrecipe')}</span></button>${S.recipes.filter(ok).map(recRow).join('')}</div>`;
+  return `<input type="search" id="bq" placeholder="${t('searchr')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px"><div class="card" id="bl">${RECIPES.filter(ok).map(recRow).join('')}</div>`;
+}
+function bindRecBody(root, o) {
+  root.querySelectorAll('[data-rsub]').forEach(b => b.onclick = () => { RSUB = b.dataset.rsub; o.redraw(); });
+  root.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; o.pick(S.recipes.concat(RECIPES).find(r => r.id === el.dataset.r)); });
+  root.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); o.redraw(); });
+  const nw = root.querySelector('[data-new]'); if (nw) nw.onclick = () => recipeEditor();
+  const bq = root.querySelector('#bq'); if (bq) bq.oninput = () => { const v = norm(bq.value).trim(); root.querySelectorAll('#bl [data-r]').forEach(r => { r.style.display = !v || norm(r.textContent).includes(v) ? '' : 'none'; }); };
+}
 function builtinRecipesSheet(onPick) {
   const sh = openSheet(t('builtin'), '', { tall: true, onClose: render });
   const draw = () => {
@@ -953,14 +960,9 @@ function bindFood() {
     const inCat = r => !RCAT || (S.rcatMap[r.id] || []).includes(RCAT);
     const row = recRow;
     const mine = S.recipes.filter(inCat), favs = S.recipes.concat(RECIPES).filter(r => (S.favRecipes || []).includes(r.id) && inCat(r));
-    host.innerHTML = `<div class="chips"><button class="chip ${!RCAT ? 'on' : ''}" data-rc="">${t('rall')}</button>${S.rcats.map(c => `<button class="chip ${RCAT === c.id ? 'on' : ''}" data-rc="${c.id}">${esc(c.name)}</button>`).join('')}<button class="chip" data-rcnew>＋ ${t('newcat')}</button></div>
-      <h2>⭐ ${t('favrecipes')}</h2>${favs.length ? `<div class="card">${favs.map(row).join('')}</div>` : `<div class="card center" style="padding:20px 16px"><p class="muted small" style="margin:0">${t('nofavrec')}</p></div>`}
-      <h2>${t('mine')}</h2><div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow">${t('newrecipe')}</span></button>${mine.map(row).join('')}</div>
-      <h2>${t('builtin')}</h2><div class="card"><button class="row" style="width:100%" data-builtin><span class="thumb">📖</span><span class="grow" style="text-align:left">${t('builtin')}<div class="muted small">${RECIPES.length}</div></span><span class="muted">›</span></button></div>`;
-    host.querySelector('[data-new]').onclick = () => recipeEditor();
-    host.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; recipeSheet(S.recipes.concat(RECIPES).find(r => r.id === el.dataset.r)); });
-    host.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); render(); });
-    host.querySelector('[data-builtin]').onclick = builtinRecipesSheet;
+    host.innerHTML = `${recSegHTML(RSUB)}<div class="chips"><button class="chip ${!RCAT ? 'on' : ''}" data-rc="">${t('rall')}</button>${S.rcats.map(c => `<button class="chip ${RCAT === c.id ? 'on' : ''}" data-rc="${c.id}">${esc(c.name)}</button>`).join('')}<button class="chip" data-rcnew>＋ ${t('newcat')}</button></div>
+${recBodyHTML(RSUB, inCat)}`;
+    bindRecBody(host, { redraw: render, pick: recipeSheet });
     makeSwipeDelete([...host.querySelectorAll('[data-r]')].filter(el => S.recipes.some(x => x.id === el.dataset.r)), row => { if (!confirm(t('delete') + '?')) return; const id = row.dataset.r; mutate(t('deleted'), () => { S.recipes = S.recipes.filter(x => x.id !== id); }); });
     host.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
       const id = b.dataset.rc || null;
@@ -1569,7 +1571,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v74</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v75</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
