@@ -189,6 +189,8 @@ const I = {
   openmonth: ['Toca per veure tot el mes', 'Tap to see the whole month', 'Toca para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
   tapchart: ['Toca la gràfica per veure el detall', 'Tap the chart for details', 'Toca la gráfica para ver el detalle'], wdetail: ['Detall del pes', 'Weight details', 'Detalle del peso'], nowd: ['Encara no hi ha cap pes', 'No weights yet', 'Aún no hay ningún peso'],
   progtab: ['Progrés', 'Progress', 'Progreso'],
+  trainfree: ['Entrenament lliure', 'Free workout', 'Entrenamiento libre'], trainother: ['Altre entrenament', 'Other workout', 'Otro entrenamiento'], trainpick: ['Quin entrenament?', 'Which workout?', '¿Qué entrenamiento?'], trainfree2: ['Tria un exercici o una rutina per començar.', 'Pick an exercise or a routine to start.', 'Elige un ejercicio o una rutina para empezar.'],
+  marknone: ['No has marcat cap sèrie amb ✓. Vols desar-les totes com a fetes?', 'No set is ticked ✓. Save all of them as done?', 'No has marcado ninguna serie con ✓. ¿Guardarlas todas como hechas?'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -655,13 +657,14 @@ function viewToday() {
   </div>${trainToday(d)}`;
 }
 function trainToday(d) {
-  const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return '';
+  const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]);
+  if (!r) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p>`}<button class="btn primary" id="trainPick">${S.draft ? t('traincont') : t('trainstart')}</button></div>`;
   normItems(r.items);
   const done = S.sessions.some(x => x.day === d && x.routineId === r.id), cont = S.draft && S.draft.routineId === r.id;
   return `<h2>${t('traintoday')}</h2><div class="card"><div class="bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div>
     ${r.items.map(it => `<div class="row small"><div class="grow">${esc(exLabel(it))}</div><div class="muted">${it.sets.length} × ${esc([...new Set(it.sets.map(z => z.r))].join('/'))}</div></div>`).join('')}
     <p class="muted small">${t('trainhint')}</p>
-    <button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button></div>`;
+    <button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button>${cont ? '' : `<p></p><button class="btn" id="trainPick" style="width:100%">${t('trainother')}</button>`}</div>`;
 }
 function plannedRow(p) {
   return `<div class="row"><div class="grow">${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
@@ -700,6 +703,10 @@ function bindToday() {
   app.querySelectorAll('[data-supp]').forEach(b => b.onclick = () => { const l = S.suppLog[d] = S.suppLog[d] || []; const i = l.indexOf(b.dataset.supp); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.supp); save(); render(); });
   bindPlanned(app);
   const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
+  const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
+    if (S.draft) { sessionSheet(); return; }
+    actionSheet(t('trainpick'), [{ label: t('trainfree'), run: () => startSession(null) }].concat(S.routines.map(r => ({ label: r.name, run: () => startSession(r) }))));
+  };
   const bk = app.querySelector('#bknow'); if (bk) { bk.onclick = () => exportBackup(); app.querySelector('#bklater').onclick = () => { S.backupSnooze = Date.now() + 3 * 864e5; save(); render(); }; }
   app.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { S.water[d] = Math.max((S.water[d] || 0) + +b.dataset.water, 0); save(); render(); });
 }
@@ -1106,8 +1113,10 @@ function sessionSheet() {
   };
   const beepPrime = () => { try { AUDIO = AUDIO || new (window.AudioContext || window.webkitAudioContext)(); if (AUDIO.state === 'suspended') AUDIO.resume(); } catch (e) {} };
   const finish = () => {
+    if (!d.items.length) { toast(t('nosets')); return; }
+    if (!d.items.some(it => it.sets.some(z => z.done))) { if (!confirm(t('marknone'))) return; d.items.forEach(it => it.sets.forEach(z => { z.done = true; })); }
     const items = d.items.map(it => ({ k: it.k, m: it.m, n: exLabel(it), ss: !!it.ss, sets: it.sets.filter(z => z.done).map(z => { const o = { r: z.r || 0, kg: z.kg || 0 }; if (z.rir !== '' && z.rir !== undefined && z.rir !== null) o.rir = z.rir; return o; }) })).filter(it => it.sets.length);
-    if (!items.length) { alert(t('nosets')); return; }
+    if (!items.length) { toast(t('nosets')); return; }
     const sid = d.id, prs = [];
     items.forEach(it => { const best = Math.max(...it.sets.map(z => z.kg)), prev = bestKg(it.k, sid); if (best > 0 && best > prev) { it.pr = true; prs.push(`${it.n}: ${fmt1(best)} kg`); } });
     const minutes = Math.max(10, Math.min(300, Math.round((Date.now() - d.start) / 60000)));
@@ -1236,7 +1245,7 @@ function calendarView(host) {
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
     host.innerHTML = `<div class="card" id="strip" style="padding:34px 4px 20px;position:relative"><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v25</p></div>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v28</p></div>`); };
     host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
