@@ -137,7 +137,7 @@ const I = {
   rall: ['Totes', 'All', 'Todas'], newcat: ['Nova categoria', 'New category', 'Nueva categoría'], catname: ['Nom de la categoria', 'Category name', 'Nombre de la categoría'],
   renamecat: ['Canvia el nom', 'Rename', 'Cambiar nombre'], cats: ['Categories', 'Categories', 'Categorías'],
   addphoto: ['Afegeix foto', 'Add photo', 'Añadir foto'], rmphoto: ['Treu la foto', 'Remove photo', 'Quitar la foto'], photo: ['Foto', 'Photo', 'Foto'],
-  showhidden: ['Mostra els que he amagat', 'Show hidden items', 'Mostrar los ocultos'], fromplan: ['De les pròximes 7 dies del pla.', 'From the next 7 days of your plan.', 'De los próximos 7 días del plan.'],
+  showhidden: ['Mostra els que he amagat', 'Show hidden items', 'Mostrar los ocultos'], fromplan: ['Inclou tots els menjars que has planificat (d’avui endavant).', 'Includes all the meals you planned (from today on).', 'Incluye todas las comidas que has planificado (de hoy en adelante).'],
   wp_t5: ['Un altre (posa-hi el nom)', 'Other (add a name)', 'Otro (ponle nombre)'], exname: ['Nom (opcional)', 'Name (optional)', 'Nombre (opcional)'], exnameph: ['Per exemple: pàdel, escalada…', 'For example: padel, climbing…', 'Por ejemplo: pádel, escalada…'],
   exwhich: ['Quin?', 'Which one?', '¿Cuál?'], exname5: ["Nom de l'exercici", 'Exercise name', 'Nombre del ejercicio'], exnameor: ['O escriu-ho tu', 'Or type it yourself', 'O escríbelo tú'],
   gym: ['Gimnàs', 'Gym', 'Gimnasio'], routines: ['Rutines', 'Routines', 'Rutinas'], newroutine: ['Crea una rutina', 'Create a routine', 'Crea una rutina'],
@@ -163,7 +163,7 @@ const I = {
   bodyfat: ['% de greix estimat', 'Estimated body fat', '% de grasa estimado'], pickbody: ['Tria la silueta d’avui', "Pick today's silhouette", 'Elige la silueta de hoy'],
   weeksum: ['Resum de la setmana', 'Weekly summary', 'Resumen de la semana'], avgkcal: ['kcal de mitjana', 'avg kcal', 'kcal de media'], daysin: ['dies dins del marge', 'days within margin', 'días dentro del margen'],
   avgprot: ['proteïna de mitjana', 'avg protein', 'proteína de media'], wchange: ['canvi de pes', 'weight change', 'cambio de peso'], trainings: ['entrenaments', 'workouts', 'entrenamientos'], logdays: ['dies amb registre', 'days logged', 'días con registro'],
-  pphotos: ['Fotos de progrés', 'Progress photos', 'Fotos de progreso'], front: ['Davant', 'Front', 'Frente'], side: ['Costat', 'Side', 'Lado'], back: ['Esquena', 'Back', 'Espalda'],
+  pphotos: ['Fotos de progrés', 'Progress photos', 'Fotos de progreso'], front: ['Davant', 'Front', 'Frente'], side: ['Costat', 'Side', 'Lado'], backv: ['Esquena', 'Back', 'Espalda'],
   compare: ['Compara', 'Compare', 'Compara'], pickpair: ['Tria’n dues per comparar', 'Pick two to compare', 'Elige dos para comparar'], addpp: ['Afegeix una foto', 'Add a photo', 'Añade una foto'],
   offsec: ['Productes de supermercat', 'Supermarket products', 'Productos de supermercado'], offsearch: ['Cerca “%s” a Open Food Facts', 'Search “%s” on Open Food Facts', 'Busca “%s” en Open Food Facts'],
   offfail: ["No s'ha pogut consultar. Comprova la connexió.", 'Could not connect. Check your connection.', 'No se pudo consultar. Comprueba la conexión.'], searching: ['Cercant…', 'Searching…', 'Buscando…'],
@@ -186,11 +186,13 @@ const I = {
   showmacros: ['Mostra proteïna, hidrats, greixos i marge', 'Show protein, carbs, fat and margin', 'Mostrar proteína, hidratos, grasas y margen'],
   trainday: ['Entrenament', 'Workout', 'Entrenamiento'], trainnone: ['Cap (descans)', 'None (rest day)', 'Ninguno (descanso)'], trainmk: ['Crea una rutina a la pestanya Exercici per poder-la triar aquí.', 'Create a routine in the Exercise tab to pick it here.', 'Crea una rutina en la pestaña Ejercicio para poder elegirla aquí.'],
   trainstart: ['Inicia', 'Start', 'Iniciar'], traincont: ['Continua', 'Continue', 'Continuar'], traintoday: ['Entrenament d’avui', 'Today’s workout', 'Entrenamiento de hoy'], traindone: ['Entrenament fet', 'Workout done', 'Entrenamiento hecho'], trainhint: ['Inicia i et va demanant pes i repeticions de cada sèrie, amb cronòmetre de descans.', 'Start and it asks the weight and reps of each set, with a rest timer.', 'Inicia y te pide peso y repeticiones de cada serie, con cronómetro de descanso.'],
-  openmonth: ['Toca per veure tot el mes', 'Tap to see the whole month', 'Toca para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
+  openmonth: ['Toca un dia per veure’l i posar-hi el que has fet. Toca «Mes» per veure tot el mes', 'Tap a day to see it and add what you did. Tap “Month” to see the whole month', 'Toca un día para verlo y añadir lo que has hecho. Toca «Mes» para ver todo el mes'], closemonth: ['Redueix', 'Collapse', 'Reducir'],
   tapchart: ['Toca la gràfica per veure el detall', 'Tap the chart for details', 'Toca la gráfica para ver el detalle'], wdetail: ['Detall del pes', 'Weight details', 'Detalle del peso'], nowd: ['Encara no hi ha cap pes', 'No weights yet', 'Aún no hay ningún peso'],
   progtab: ['Progrés', 'Progress', 'Progreso'],
   trainfree: ['Entrenament lliure', 'Free workout', 'Entrenamiento libre'], trainother: ['Altre entrenament', 'Other workout', 'Otro entrenamiento'], trainpick: ['Quin entrenament?', 'Which workout?', '¿Qué entrenamiento?'], trainfree2: ['Tria un exercici o una rutina per començar.', 'Pick an exercise or a routine to start.', 'Elige un ejercicio o una rutina para empezar.'],
   marknone: ['No has marcat cap sèrie amb ✓. Vols desar-les totes com a fetes?', 'No set is ticked ✓. Save all of them as done?', 'No has marcado ninguna serie con ✓. ¿Guardarlas todas como hechas?'],
+  newworkout: ['Nou entrenament', 'New workout', 'Nuevo entrenamiento'], savedworkouts: ['Entrenaments guardats', 'Saved workouts', 'Entrenamientos guardados'], noroutines: ['Encara no tens cap entrenament guardat. Crea’n un a Exercici.', 'No saved workouts yet. Create one in Exercise.', 'Aún no tienes ningún entrenamiento guardado. Crea uno en Ejercicio.'],
+  monthbtn: ['Mes', 'Month', 'Mes'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -275,7 +277,7 @@ function setPantry(id, g) { S.pantry = S.pantry.filter(p => p.f !== id); if (g >
 function addExtra(id, g) { const e = S.extras.find(x => x.f === id); if (e) e.g += g; else S.extras.push({ f: id, g }); }
 function consumePantry(items) { if (!S.autoConsume) return; items.forEach(i => { if (i.fid && pantryG(i.fid) > 0) setPantry(i.fid, Math.max(pantryG(i.fid) - i.g, 0)); }); }
 function shopLines() {
-  const need = {}, add = (id, g) => { need[id] = (need[id] || 0) + g; }, to = addDays(today(), 6);
+  const need = {}, add = (id, g) => { need[id] = (need[id] || 0) + g; }, to = addDays(today(), 60);
   S.planned.filter(p => p.day >= today() && p.day <= to).forEach(p => (p.items || []).forEach(i => i.fid && add(i.fid, i.g)));
   S.extras.forEach(e => add(e.f, e.g));
   return Object.entries(need).filter(([id]) => !S.hiddenShop.includes(id) && foodById(id))
@@ -705,7 +707,7 @@ function bindToday() {
   const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
   const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
     if (S.draft) { sessionSheet(); return; }
-    actionSheet(t('trainpick'), [{ label: t('trainfree'), run: () => startSession(null) }].concat(S.routines.map(r => ({ label: r.name, run: () => startSession(r) }))));
+    actionSheet(t('trainpick'), [{ label: t('newworkout'), run: () => startSession(null) }, { label: t('savedworkouts'), run: () => setTimeout(() => S.routines.length ? actionSheet(t('savedworkouts'), S.routines.map(r => ({ label: r.name, run: () => startSession(r) }))) : toast(t('noroutines')), 250) }]);
   };
   const bk = app.querySelector('#bknow'); if (bk) { bk.onclick = () => exportBackup(); app.querySelector('#bklater').onclick = () => { S.backupSnooze = Date.now() + 3 * 864e5; save(); render(); }; }
   app.querySelectorAll('[data-water]').forEach(b => b.onclick = () => { S.water[d] = Math.max((S.water[d] || 0) + +b.dataset.water, 0); save(); render(); });
@@ -1244,9 +1246,10 @@ function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
-    host.innerHTML = `<div class="card" id="strip" style="padding:34px 4px 20px;position:relative"><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v28</p></div>`); };
-    host.querySelector('#strip').onclick = e => { e.preventDefault(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
+    host.innerHTML = `<div class="card" id="strip" style="padding:34px 4px 20px;position:relative"><button id="calmonth" class="brand" style="position:absolute;left:12px;top:8px;font-size:15px;font-weight:700;padding:4px 8px">${t('monthbtn')} ▾</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card"><p>${t('openmonth')}.</p><p>${t('goalshint')}</p><p class="muted small">Kcalma v31</p></div>`); };
+    host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
+    host.querySelector('#calmonth').onclick = e => { e.stopPropagation(); CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
   }
   const [Y, M] = MONTH.split('-').map(Number), first = new Date(Y, M - 1, 1), n = new Date(Y, M, 0).getDate();
@@ -1385,7 +1388,7 @@ function progressPhotosSheet() {
   const sh = openSheet(t('pphotos'), '', { onClose: render });
   const draw = () => {
     const rows = S.pphotos.filter(p => p.view === view).sort((a, b) => a.day < b.day ? 1 : -1);
-    sh.body.innerHTML = `<div class="seg">${['front', 'side', 'back'].map(v => `<button data-v="${v}" class="${view === v ? 'on' : ''}">${t(v)}</button>`).join('')}</div>
+    sh.body.innerHTML = `<div class="seg">${['front', 'side', 'back'].map(v => `<button data-v="${v}" class="${view === v ? 'on' : ''}">${t(v === 'back' ? 'backv' : v)}</button>`).join('')}</div>
       <button class="btn" id="addpp" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addpp')}</button>
       ${rows.length ? `<p class="muted small center">${t('pickpair')}</p><div class="pgrid">${rows.map(p => `<button data-p="${p.id}" style="position:relative;border-radius:10px;${sel.includes(p.id) ? 'outline:3px solid var(--accent)' : ''}">${photoImg(p.photo, 120).replace('width:120px;height:120px', 'width:100%;height:120px')}<span class="small" style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 5px">${parseDay(p.day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: '2-digit' })}</span></button>`).join('')}</div>
         <button class="btn primary" id="cmp" style="margin-top:12px" ${sel.length === 2 ? '' : 'disabled'}>${t('compare')}</button><p></p><button class="btn danger" id="delp" style="width:100%" ${sel.length === 1 ? '' : 'disabled'}>${t('delete')}</button>` : `<p class="muted center">${t('nodata')}</p>`}`;
