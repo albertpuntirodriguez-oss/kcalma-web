@@ -217,6 +217,7 @@ const I = {
   startrest: ['Inicia', 'Start', 'Iniciar'],
   back2: ['Enrere', 'Back', 'Atrás'],
   exlibrary: ['Biblioteca d’exercicis', 'Exercise library', 'Biblioteca de ejercicios'], exlibraryh: ['Mira com es fa cada exercici, amb fotos i la màquina.', 'See how each exercise is done, with photos and equipment.', 'Mira cómo se hace cada ejercicio, con fotos y la máquina.'],
+  nofavh: ['Encara no tens favorits. Cerca un aliment o entra a Categories i toca l’estrella ☆ per afegir-lo aquí.', 'No favourites yet. Search a food or open Categories and tap the star ☆ to add it here.', 'Aún no tienes favoritos. Busca un alimento o entra en Categorías y toca la estrella ☆ para añadirlo aquí.'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -461,13 +462,12 @@ class Picker {
         const extra = base.filter(f => cats.includes(f.category) && !list.includes(f));
         list = extra.concat(list);
       }
-      if (shortcuts) {
-        const fav = S.favs.map(foodById).filter(Boolean), rec = S.recents.map(foodById).filter(Boolean);
-        if (fav.length) html += `<h2>${t('favs')}</h2><div class="card">${fav.map(f => this.row(f)).join('')}</div>`;
-        if (rec.length) html += `<h2>${t('recents')}</h2><div class="card">${rec.slice(0, 8).map(f => this.row(f)).join('')}</div>`;
-        html += `<h2>${t('table')}</h2>`;
+      if (shortcuts) {   // només els favorits (la resta es troba cercant o per categories)
+        const fav = S.favs.map(foodById).filter(Boolean);
+        html += `<h2>${t('favs')}</h2>` + (fav.length ? `<div class="card">${fav.map(f => this.row(f)).join('')}</div>` : `<div class="card center" style="padding:22px 16px"><div style="font-size:36px">☆</div><p class="muted small" style="margin:6px 0 0">${t('nofavh')}</p></div>`);
+      } else {
+        this.lim = this.lim || 40; html += `<div class="card">${list.length ? list.slice(0, this.lim).map(f => this.row(f)).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > this.lim ? `<button class="row" style="width:100%" data-more><span class="grow brand center">${t('showmore')} (${list.length - this.lim})</span></button>` : ''}</div>`;
       }
-      this.lim = this.lim || 40; html += `<div class="card">${list.length ? list.slice(0, this.lim).map(f => this.row(f)).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > this.lim ? `<button class="row" style="width:100%" data-more><span class="grow brand center">${t('showmore')} (${list.length - this.lim})</span></button>` : ''}</div>`;
       if (!q && this.cat !== 'Tot' && this.cat !== 'Favorits') html = `<div class="card"><button class="row" style="width:100%" data-catall><span class="grow brand" style="text-align:left">‹ ${t('cats')} · ${esc(t('cat.' + this.cat))}</span></button></div>` + html;
       if (shortcuts) html = `<div class="card"><button class="row" style="width:100%" data-custom><span class="thumb">＋</span><span class="grow">${t('custom')}</span></button><button class="row" style="width:100%" data-cats><span class="thumb">📁</span><span class="grow">${t('cats')}</span><span class="muted">›</span></button></div>` + html;
     }
@@ -1461,7 +1461,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v66</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v67</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
