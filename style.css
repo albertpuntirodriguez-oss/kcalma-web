@@ -42,7 +42,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: l
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--muted); }
 .chip.on { background: var(--card2); color: var(--text); }
-input[type=text], input[type=search], input[type=date], select, textarea {
+input[type=text], input[type=search], input[type=date], input[type=email], input[type=password], select, textarea {
   width: 100%; background: var(--card); border: 0; border-radius: 14px; padding: 12px 14px; outline: none; color: var(--text); font-size: 17px; }
 input::placeholder { color: var(--muted); }
 /* caselles de quantitats: es veu clarament que es poden canviar */
@@ -150,3 +150,12 @@ input, textarea, select { font-size: 16px; }
 
 /* separació entre la cerca i els resultats */
 input[type=search] { margin-bottom: 14px; }
+
+/* botons fàcils de picar */
+button.red, .red { min-width: 40px; min-height: 40px; }
+.chip, .btn.small, .step button { min-height: 38px; }
+.row button:not(.row) { min-height: 36px; min-width: 36px; }
+input[type=checkbox] { min-width: 26px; min-height: 26px; }
+button { -webkit-tap-highlight-color: transparent; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.pop { animation: pop .35s ease; }
