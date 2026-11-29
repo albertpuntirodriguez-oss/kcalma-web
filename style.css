@@ -147,3 +147,6 @@ input, textarea, select { font-size: 16px; }
 .cal.bigweek { gap: 2px; }
 .cal.bigweek .day { font-size: 26px; }
 .cal.bigweek .dow { font-size: 17px; }
+
+/* separació entre la cerca i els resultats */
+input[type=search] { margin-bottom: 14px; }
