@@ -205,7 +205,7 @@ const I = {
   habit: ['Àpat habitual de…', 'Usual meal for…', 'Comida habitual de…'], habhint: ['Toca ☆ per fer-lo el teu àpat habitual d’esmorzar, dinar… i et sortirà el primer en afegir.', 'Tap ☆ to make it your usual breakfast, lunch… it will appear first when adding.', 'Toca ☆ para hacerla tu comida habitual de desayuno, comida… saldrá la primera al añadir.'], copyto: ['Copia a…', 'Copy to…', 'Copiar a…'], tomorrow: ['Demà', 'Tomorrow', 'Mañana'], otherday: ['Un altre dia', 'Another day', 'Otro día'],
   todayd: ['Avui', 'Today', 'Hoy'],
   supptime: ['Hora del recordatori (HH:MM, buit per treure-la)', 'Reminder time (HH:MM, empty to remove)', 'Hora del recordatorio (HH:MM, vacío para quitarla)'], weeksumsun: ['Resum de la teva setmana', 'Your week summary', 'Resumen de tu semana'],
-  shopemptyh: ['Planifica menjars al calendari o afegeix aliments amb el botó de dalt i apareixeran aquí.', 'Plan meals in the calendar or add foods with the button above and they will show here.', 'Planifica comidas en el calendario o añade alimentos con el botón de arriba y aparecerán aquí.'], exempty: ['Encara no tens cap rutina', 'You have no routines yet', 'Aún no tienes ninguna rutina'], exemptyh: ['Crea’n una de zero o fes servir una plantilla (Push, Pull, Legs…).', 'Create one from scratch or use a template (Push, Pull, Legs…).', 'Crea una desde cero o usa una plantilla (Push, Pull, Legs…).'], rtcatsh: ['Agrupa rutines: Esquena, Cames, Pit…', 'Group routines: Back, Legs, Chest…', 'Agrupa rutinas: Espalda, Piernas, Pecho…'], rtsh: ['Pica una rutina per editar-la. ▲▼ canvia l’ordre.', 'Tap a routine to edit it. ▲▼ changes the order.', 'Toca una rutina para editarla. ▲▼ cambia el orden.'],
+  shopemptyh: ['Planifica menjars al calendari o afegeix aliments amb el botó de dalt i apareixeran aquí.', 'Plan meals in the calendar or add foods with the button above and they will show here.', 'Planifica comidas en el calendario o añade alimentos con el botón de arriba y aparecerán aquí.'], exempty: ['Encara no tens cap rutina', 'You have no routines yet', 'Aún no tienes ninguna rutina'], exemptyh: ['Crea’n una de zero o fes servir una plantilla (Push, Pull, Legs…).', 'Create one from scratch or use a template (Push, Pull, Legs…).', 'Crea una desde cero o usa una plantilla (Push, Pull, Legs…).'], rtcatsh: ['Agrupa rutines: Esquena, Cames, Pit…', 'Group routines: Back, Legs, Chest…', 'Agrupa rutinas: Espalda, Piernas, Pecho…'], rtsh: ['Crea’n una, tria una plantilla o obre les teves rutines guardades.', 'Create one, pick a template or open your saved routines.', 'Crea una, elige una plantilla o abre tus rutinas guardadas.'],
   exn: ['Exercici %s de %s', 'Exercise %s of %s', 'Ejercicio %s de %s'], nextex: ['Següent exercici', 'Next exercise', 'Siguiente ejercicio'], prevex: ['Anterior', 'Previous', 'Anterior'], restbetween: ['Descans entre sèries', 'Rest between sets', 'Descanso entre series'],
   addroutine: ['Afegeix una rutina', 'Add a routine', 'Añadir una rutina'], createroutine: ['Crea una rutina', 'Create a routine', 'Crear una rutina'],
   addexercises: ['Afegeix exercicis', 'Add exercises', 'Añadir ejercicios'],
@@ -219,6 +219,8 @@ const I = {
   exlibrary: ['Biblioteca d’exercicis', 'Exercise library', 'Biblioteca de ejercicios'], exlibraryh: ['Mira com es fa cada exercici, amb fotos i la màquina.', 'See how each exercise is done, with photos and equipment.', 'Mira cómo se hace cada ejercicio, con fotos y la máquina.'],
   nofavh: ['Encara no tens favorits. Cerca un aliment o entra a Categories i toca l’estrella ☆ per afegir-lo aquí.', 'No favourites yet. Search a food or open Categories and tap the star ☆ to add it here.', 'Aún no tienes favoritos. Busca un alimento o entra en Categorías y toca la estrella ☆ para añadirlo aquí.'],
   impdiet: ['Importa una dieta', 'Import a diet', 'Importar una dieta'], impdieth: ['Carrega el fitxer de la dieta (.json) o enganxa’n el text. Els àpats es planifiquen al calendari i la llista de la compra s’omple sola.', 'Load the diet file (.json) or paste its text. Meals are planned in the calendar and the shopping list fills itself.', 'Carga el archivo de la dieta (.json) o pega su texto. Las comidas se planifican en el calendario y la lista de la compra se rellena sola.'], pickfile: ['Tria el fitxer', 'Choose file', 'Elegir archivo'], pastediet: ['…o enganxa aquí el text de la dieta', '…or paste the diet text here', '…o pega aquí el texto de la dieta'], dietstart: ['Comença el dia', 'Start on', 'Empieza el día'], dietweeks: ['Setmanes (es repeteix)', 'Weeks (repeats)', 'Semanas (se repite)'], dietrepl: ['Substitueix el que ja tinc planificat aquests dies', 'Replace what I already planned on those days', 'Sustituir lo que ya tengo planificado esos días'], dietbad: ['No he pogut llegir aquesta dieta. Revisa el fitxer.', 'I could not read this diet. Check the file.', 'No he podido leer esta dieta. Revisa el archivo.'], dietdone: ['àpats planificats en %s dies', 'meals planned over %s days', 'comidas planificadas en %s días'], dietmiss: ['Aliments que no he trobat (s’han saltat)', 'Foods not found (skipped)', 'Alimentos no encontrados (omitidos)'],
+  savedroutines: ['Rutines guardades', 'Saved routines', 'Rutinas guardadas'], rtsh2: ['Pica una rutina per editar-la, arrossega ≡ per canviar l’ordre i llisca cap a l’esquerra per eliminar-la.', 'Tap a routine to edit it, drag ≡ to reorder and swipe left to delete.', 'Toca una rutina para editarla, arrastra ≡ para reordenar y desliza a la izquierda para eliminarla.'],
+  favrecipes: ['Receptes preferides', 'Favourite recipes', 'Recetas favoritas'], nofavrec: ['Encara no tens receptes preferides. Toca l’estrella ☆ d’una recepta per afegir-la aquí.', 'No favourite recipes yet. Tap the star ☆ of a recipe to add it here.', 'Aún no tienes recetas favoritas. Toca la estrella ☆ de una receta para añadirla aquí.'], favrecipe0: ['Preferida', 'Favourite', 'Favorita'], favrecipe1: ['Preferida', 'Favourite', 'Favorita'], searchr: ['Busca una recepta…', 'Search a recipe…', 'Busca una receta…'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -748,8 +750,24 @@ const RT_TEMPL = [
   { n: 'Pull (esquena, bíceps)', r: 10, k: ['pullup', 'barrow', 'latpull', 'facepull', 'bbcurl', 'hammer'] },
   { n: 'Legs (cames)', r: 10, k: ['squat', 'rdl', 'legpress', 'legcurl', 'lunge', 'calf'] },
   { n: 'Full body', r: 10, k: ['squat', 'bench', 'barrow', 'ohp', 'rdl', 'plank'] },
+  { n: 'Full body B', r: 10, k: ['legpress', 'incbench', 'latpull', 'dbshoulder', 'legcurl', 'crunch'] },
+  { n: 'Full body C (principiant)', r: 12, k: ['legpress', 'pecdeck', 'cablerow', 'dbshoulder', 'legcurl', 'plank'] },
   { n: 'Tors (superior)', r: 10, k: ['bench', 'barrow', 'dbshoulder', 'latpull', 'dbcurl', 'pushdown'] },
-  { n: 'Cames i glutis', r: 12, k: ['squat', 'hipthrust', 'rdl', 'bulgarian', 'abduct', 'calf'] }
+  { n: 'Tors inferior (cames)', r: 10, k: ['squat', 'rdl', 'lunge', 'legcurl', 'calf', 'legraise'] },
+  { n: 'Cames i glutis', r: 12, k: ['squat', 'hipthrust', 'rdl', 'bulgarian', 'abduct', 'calf'] },
+  { n: 'Cames: quàdriceps', r: 10, k: ['squat', 'hack', 'legpress', 'legext', 'lunge', 'calf'] },
+  { n: 'Cames: femoral i glutis', r: 10, k: ['rdl', 'hipthrust', 'legcurl', 'bulgarian', 'glutekick', 'calf'] },
+  { n: 'Glutis', r: 12, k: ['hipthrust', 'bulgarian', 'rdl', 'glutekick', 'abduct', 'adduct'] },
+  { n: 'Pit i tríceps', r: 10, k: ['bench', 'incbench', 'dbpress', 'cablefly', 'pushdown', 'skull'] },
+  { n: 'Esquena i bíceps', r: 10, k: ['pullup', 'barrow', 'latpull', 'cablerow', 'bbcurl', 'hammer'] },
+  { n: 'Esquena (volum)', r: 10, k: ['deadlift', 'tbar', 'latpull', 'dbrow', 'pullover', 'reardelt'] },
+  { n: 'Pit (volum)', r: 10, k: ['bench', 'incbench', 'dbpress', 'fly', 'pecdeck', 'dips'] },
+  { n: 'Espatlles', r: 12, k: ['ohp', 'dbshoulder', 'latraise', 'frontraise', 'reardelt', 'shrug'] },
+  { n: 'Braços (bíceps i tríceps)', r: 12, k: ['bbcurl', 'skull', 'hammer', 'pushdown', 'preacher', 'ohext'] },
+  { n: 'Abdominals i core', r: 15, k: ['crunch', 'plank', 'legraise', 'abwheel', 'russian', 'cableab'] },
+  { n: 'Pes corporal (a casa)', r: 12, k: ['pushup', 'lunge', 'benchdip', 'plank', 'crunch', 'burpee'] },
+  { n: 'Força bàsica (pes mort, esquat, banca)', r: 5, k: ['squat', 'bench', 'deadlift', 'ohp', 'barrow'] },
+  { n: 'Cardio i metabòlic', r: 15, k: ['kbswing', 'burpee', 'thruster', 'lunge', 'russian', 'plank'] }
 ];
 function shareRoutine(r) {
   const data = { app: 'Kcalma-routine', v: 1, name: r.name, items: r.items.map(it => ({ k: it.k, m: it.m, n: it.n, ss: !!it.ss, rest: it.rest || 0, sets: it.sets })) };
@@ -765,6 +783,18 @@ function importRoutine() {
     } catch (e) { toast(t('badfile')); }
   };
   i.click();
+}
+function savedRoutinesSheet() {
+  const sh = openSheet(t('savedroutines'), '', { tall: true, onClose: render });
+  const draw = () => {
+    sh.body.innerHTML = S.routines.length ? `${S.routines.length > 3 ? `<input type="search" id="rtq" placeholder="${t('rsearch')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px">` : ''}<div class="card" id="rl">${S.routines.map(r => rtRow(r, true)).join('')}</div><p class="muted small center">${t('rtsh2')}</p>` : `<p class="muted center">${t('noroutines')}</p>`;
+    const qq = sh.body.querySelector('#rtq'); if (qq) qq.oninput = () => { const v = norm(qq.value).trim(); sh.body.querySelectorAll('.swrap').forEach(w => { w.style.display = !v || norm(w.textContent).includes(v) ? '' : 'none'; }); };
+    sh.body.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
+    const card = sh.body.querySelector('#rl'); if (!card) return;
+    makeSwipeDelete([...sh.body.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); Object.keys(S.trainPlan || {}).forEach(k => { if (S.trainPlan[k] === id) delete S.trainPlan[k]; }); save(); draw(); });
+    makeSortable(card, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
+  };
+  sh.refresh = draw; draw();
 }
 function savedWorkoutsSheet(pick) {
   const sh = openSheet(t('savedworkouts'), '', { tall: true });
@@ -873,6 +903,18 @@ function viewFood() {
   return `<h1>${t('food')}</h1><div class="seg"><button data-ft="foods" class="${FOODTAB === 'foods' ? 'on' : ''}">${t('foods')}</button><button data-ft="recipes" class="${FOODTAB === 'recipes' ? 'on' : ''}">${t('recipes')}</button><button data-ft="history" class="${FOODTAB === 'history' ? 'on' : ''}">${t('history')}</button></div><div id="ft"></div>`;
 }
 let RCAT = null, HQ = '';
+const recRow = r => `<div class="row" data-r="${esc(r.id)}" style="cursor:pointer">${recThumb(r)}<div class="grow">${esc(r.name)}</div><div class="muted small">${r0(recipeKcal(r))} kcal</div><button class="muted" data-rstar="${esc(r.id)}" style="font-size:20px;padding:4px 8px">${(S.favRecipes || []).includes(r.id) ? '★' : '☆'}</button></div>`;
+function toggleFavRecipe(id) { S.favRecipes = S.favRecipes || []; const i = S.favRecipes.indexOf(id); if (i >= 0) S.favRecipes.splice(i, 1); else S.favRecipes.push(id); save(); }
+function builtinRecipesSheet() {
+  const sh = openSheet(t('builtin'), '', { tall: true, onClose: render });
+  const draw = () => {
+    sh.body.innerHTML = `<input type="search" id="bq" placeholder="${t('searchr')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px"><div class="card" id="bl">${RECIPES.map(recRow).join('')}</div>`;
+    const bq = sh.body.querySelector('#bq'); bq.oninput = () => { const v = norm(bq.value).trim(); sh.body.querySelectorAll('[data-r]').forEach(r => { r.style.display = !v || norm(r.textContent).includes(v) ? '' : 'none'; }); };
+    sh.body.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; recipeSheet(RECIPES.find(r => r.id === el.dataset.r)); });
+    sh.body.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); b.textContent = S.favRecipes.includes(b.dataset.rstar) ? '★' : '☆'; });
+  };
+  draw();
+}
 const recThumb = r => S.rphotos[r.id] ? `<div class="thumb" style="padding:0">${photoImg(S.rphotos[r.id], 40)}</div>` : '<div class="thumb">🍽️</div>';
 function bindFood() {
   app.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { FOODTAB = b.dataset.ft; render(); });
@@ -893,12 +935,16 @@ function bindFood() {
   } else {
     if (RCAT && !S.rcats.some(c => c.id === RCAT)) RCAT = null;
     const inCat = r => !RCAT || (S.rcatMap[r.id] || []).includes(RCAT);
-    const row = r => `<div class="row" data-r="${esc(r.id)}" style="cursor:pointer">${recThumb(r)}<div class="grow">${esc(r.name)}</div><div class="muted small">${r0(recipeKcal(r))} kcal</div></div>`;
-    const mine = S.recipes.filter(inCat), built = RECIPES.filter(inCat);
+    const row = recRow;
+    const mine = S.recipes.filter(inCat), favs = S.recipes.concat(RECIPES).filter(r => (S.favRecipes || []).includes(r.id) && inCat(r));
     host.innerHTML = `<div class="chips"><button class="chip ${!RCAT ? 'on' : ''}" data-rc="">${t('rall')}</button>${S.rcats.map(c => `<button class="chip ${RCAT === c.id ? 'on' : ''}" data-rc="${c.id}">${esc(c.name)}</button>`).join('')}<button class="chip" data-rcnew>＋ ${t('newcat')}</button></div>
-      <h2>${t('mine')}</h2><div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow">${t('newrecipe')}</span></button>${mine.map(row).join('')}</div>${built.length ? `<h2>${t('builtin')}</h2><div class="card">${built.map(row).join('')}</div>` : ''}`;
+      <h2>⭐ ${t('favrecipes')}</h2>${favs.length ? `<div class="card">${favs.map(row).join('')}</div>` : `<div class="card center" style="padding:20px 16px"><p class="muted small" style="margin:0">${t('nofavrec')}</p></div>`}
+      <h2>${t('mine')}</h2><div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow">${t('newrecipe')}</span></button>${mine.map(row).join('')}</div>
+      <h2>${t('builtin')}</h2><div class="card"><button class="row" style="width:100%" data-builtin><span class="thumb">📖</span><span class="grow" style="text-align:left">${t('builtin')}<div class="muted small">${RECIPES.length}</div></span><span class="muted">›</span></button></div>`;
     host.querySelector('[data-new]').onclick = () => recipeEditor();
-    host.querySelectorAll('[data-r]').forEach(el => el.onclick = () => recipeSheet(S.recipes.concat(RECIPES).find(r => r.id === el.dataset.r)));
+    host.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; recipeSheet(S.recipes.concat(RECIPES).find(r => r.id === el.dataset.r)); });
+    host.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); render(); });
+    host.querySelector('[data-builtin]').onclick = builtinRecipesSheet;
     makeSwipeDelete([...host.querySelectorAll('[data-r]')].filter(el => S.recipes.some(x => x.id === el.dataset.r)), row => { if (!confirm(t('delete') + '?')) return; const id = row.dataset.r; mutate(t('deleted'), () => { S.recipes = S.recipes.filter(x => x.id !== id); }); });
     host.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
       const id = b.dataset.rc || null;
@@ -914,7 +960,7 @@ function bindFood() {
 function recipeSheet(r) {
   const own = S.recipes.some(x => x.id === r.id), ph = S.rphotos[r.id];
   let n = 1, m = currentType();
-  const sh = openSheet(r.name, `${ph ? `<div style="margin-bottom:10px">${photoImg(ph, 520).replace('width:520px;height:520px', 'width:100%;height:200px')}</div>` : ''}<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="rph">${ph ? t('rmphoto') : t('addphoto')}</button></div>
+  const sh = openSheet(r.name, `${ph ? `<div style="margin-bottom:10px">${photoImg(ph, 520).replace('width:520px;height:520px', 'width:100%;height:200px')}</div>` : ''}<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="rph">${ph ? t('rmphoto') : t('addphoto')}</button><button class="btn" id="rfav">${(S.favRecipes || []).includes(r.id) ? '★ ' + t('favrecipe1') : '☆ ' + t('favrecipe0')}</button></div>
     ${S.rcats.length ? `<div class="lbl" style="margin-top:0">${t('cats')}</div><div class="chips">${S.rcats.map(c => `<button class="chip ${(S.rcatMap[r.id] || []).includes(c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}</div>` : ''}
     <div class="card"><div class="row" style="border:0"><div class="grow">${t('servingsn')}</div><div class="step"><button data-n="-1">−</button><b id="nn">1</b><button data-n="1">＋</button></div></div><div id="rbody"></div></div>
     <p class="muted small">${t('recnote')}</p>
@@ -933,6 +979,7 @@ function recipeSheet(r) {
   sh.body.querySelectorAll('#mseg [data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; upd(); });
   sh.body.querySelector('#shopb').onclick = () => { r.items.forEach(i => addExtra(i.f, i.g * n)); save(); toast(t('saved')); };
   sh.body.querySelector('#ok').onclick = () => { sh.close(); mutate(null, () => addRecipeMeal(r, m, today())); };
+  sh.body.querySelector('#rfav').onclick = e => { toggleFavRecipe(r.id); e.target.textContent = S.favRecipes.includes(r.id) ? '★ ' + t('favrecipe1') : '☆ ' + t('favrecipe0'); };
   sh.body.querySelector('#rph').onclick = () => { if (ph) { delete S.rphotos[r.id]; save(); sh.close(); render(); recipeSheet(r); } else pickPhoto(id => { S.rphotos[r.id] = id; save(); sh.close(); render(); recipeSheet(r); }); };
   sh.body.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const l = S.rcatMap[r.id] = S.rcatMap[r.id] || []; const i = l.indexOf(b.dataset.cat); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.cat); save(); b.classList.toggle('on'); render(); });
   if (own) sh.body.querySelector('#del').onclick = () => { sh.close(); mutate(null, () => { S.recipes = S.recipes.filter(x => x.id !== r.id); }); };
@@ -1047,8 +1094,7 @@ function viewExercise() {
     <h2>${t('routines')}</h2><p class="muted small" style="margin:-4px 4px 8px">${t('rtsh')}</p><div class="card"><button class="row" style="width:100%" data-newroutine><span class="thumb">＋</span><span class="grow">${t('newroutine')}</span></button>
       <button class="row" style="width:100%" data-templ><span class="thumb">📋</span><span class="grow">${t('templ')}</span></button>
       <button class="row" style="width:100%" data-impr><span class="thumb">📥</span><span class="grow">${t('importR')}</span></button>
-      ${S.routines.length > 3 ? `<input type="search" id="rtq" placeholder="${t('rsearch')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin:10px 0">` : ''}
-      ${S.routines.map(r => rtRow(r, true)).join('')}
+      <button class="row" style="width:100%" data-saved><span class="thumb">🗂️</span><span class="grow" style="text-align:left">${t('savedroutines')}<div class="muted small">${S.routines.length}</div></span><span class="muted">›</span></button>
       </div>
     ${last.length ? `<h2>${t('lastsessions')}</h2><div class="card">${last.map(x => `<div class="row" data-session="${x.id}" style="cursor:pointer"><div class="grow">${esc(x.name)}<div class="muted small">${parseDay(x.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · ${x.items.reduce((a, i) => a + i.sets.length, 0)} ${t('setsdone')} · ${r0(sessionVolume(x))} kg</div></div>${x.items.some(i => i.pr) ? '<span>🏆</span>' : ''}<span class="muted">›</span></div>`).join('')}</div>` : ''}
     <div class="card"><button class="row" style="width:100%;border:0" data-evol><span class="grow">${t('exevol')}</span><span class="muted">›</span></button></div>
@@ -1073,9 +1119,7 @@ function bindExercise() {
   app.querySelectorAll('[data-newin]').forEach(b => b.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: b.dataset.newin }; S.routines.push(r); save(); render(); routineSheet(r.id); }));
   q('[data-templ]').onclick = () => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = { id: 'rt' + uid(), name: tp.n, cat: '', items: tp.k.map(k => Object.assign(libEx(LIBMAP[k]), { sets: [0, 1, 2].map(() => ({ r: tp.r, kg: 0, rir: '' })), ss: false, rest: 0 })).filter(x => x.k) }; S.routines.push(r); save(); render(); routineSheet(r.id); } })));
   q('[data-impr]').onclick = importRoutine;
-  const qq = q('#rtq'); if (qq) qq.oninput = () => { const v = norm(qq.value).trim(); app.querySelectorAll('[data-routine]').forEach(r => { r.style.display = !v || norm(r.textContent).includes(v) ? '' : 'none'; }); };
-  const rc = q('[data-newroutine]').closest('.card');
-  makeSortable(rc, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
+  q('[data-saved]').onclick = savedRoutinesSheet;
   app.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
   makeSwipeDelete([...app.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); Object.keys(S.trainPlan || {}).forEach(k => { if (S.trainPlan[k] === id) delete S.trainPlan[k]; }); save(); render(); });
   app.querySelectorAll('[data-session]').forEach(r => r.onclick = () => sessionDetail(r.dataset.session));
@@ -1168,7 +1212,7 @@ const fmtSet = z => `${z.r}×${fmt1(z.kg)} kg${z.rir !== undefined && z.rir !== 
 const rtLabel = r => { const c = (S.rtCats || []).find(x => x.id === r.cat); return c ? `${c.name} › ${r.name}` : r.name; };
 let RTOPEN = {};
 function normItems(items) { (items || []).forEach(it => { if (typeof it.sets === 'number') { it.sets = Array.from({ length: it.sets }, () => ({ r: it.r || 10, kg: it.kg || 0, rir: '' })); delete it.r; delete it.kg; } }); }
-function normAll() { S.trainPlan = S.trainPlan || {}; S.rtCats = S.rtCats || []; (S.routines || []).forEach(r => normItems(r.items)); }
+function normAll() { S.trainPlan = S.trainPlan || {}; S.rtCats = S.rtCats || []; S.favRecipes = S.favRecipes || []; (S.routines || []).forEach(r => normItems(r.items)); }
 function lastSets(k) { for (const x of sessionsDesc()) { const it = x.items.find(i => i.k === k); if (it && it.sets.length) return it.sets; } return null; }
 function bestKg(k, skipId) { let b = 0; S.sessions.forEach(x => { if (x.id === skipId) return; x.items.forEach(i => { if (i.k === k) i.sets.forEach(z => { if (z.kg > b) b = z.kg; }); }); }); return b; }
 
@@ -1509,7 +1553,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v68</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v71</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
