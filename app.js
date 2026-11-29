@@ -623,14 +623,19 @@ function addRecipeFlow(day, meal, plan) {
   const all = () => S.recipes.concat(RECIPES);
   const add = (r, m) => { sh.close(); mutate(null, () => { if (plan) planEntry(buildRecipe(r, m, day)); else addRecipeMeal(r, m, day); }); };
   const choose = r => meal ? add(r, meal) : actionSheet(r.name, MEALS.map(m => ({ label: t(m), run: () => add(r, m) })));
+  let open = null;   // quina categoria està oberta
   const draw = () => {
     const favs = all().filter(r => (S.favRecipes || []).includes(r.id));
-    sh.body.innerHTML = `<h2 style="margin-top:0">⭐ ${t('favrecipes')}</h2>${favs.length ? `<div class="card">${favs.map(recRow).join('')}</div>` : `<div class="card center" style="padding:20px 16px"><p class="muted small" style="margin:0">${t('nofavrec')}</p></div>`}
-      <h2>${t('mine')}</h2><div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow">${t('newrecipe')}</span></button>${S.recipes.map(recRow).join('')}</div>
-      <h2>${t('builtin')}</h2><div class="card"><button class="row" style="width:100%" data-builtin><span class="thumb">📖</span><span class="grow" style="text-align:left">${t('builtin')}<div class="muted small">${RECIPES.length}</div></span><span class="muted">›</span></button></div>`;
+    const head = (k, icon, label, n) => `<button class="row" style="width:100%" data-sec="${k}"><span class="thumb">${icon}</span><span class="grow bold" style="text-align:left">${label}<div class="muted small">${n}</div></span><span class="muted">${open === k ? '⌄' : '›'}</span></button>`;
+    const inner = k => k === 'fav' ? (favs.length ? favs.map(recRow).join('') : `<p class="muted small center" style="padding:12px 8px;margin:0">${t('nofavrec')}</p>`)
+      : k === 'mine' ? `<button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('newrecipe')}</span></button>${S.recipes.map(recRow).join('')}` : '';
+    sh.body.innerHTML = `<div class="card">${head('fav', '⭐', t('favrecipes'), favs.length)}${open === 'fav' ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${inner('fav')}</div>` : ''}
+      ${head('mine', '📝', t('mine'), S.recipes.length)}${open === 'mine' ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${inner('mine')}</div>` : ''}
+      <button class="row" style="width:100%" data-builtin><span class="thumb">📖</span><span class="grow bold" style="text-align:left">${t('builtin')}<div class="muted small">${RECIPES.length}</div></span><span class="muted">›</span></button></div>`;
+    sh.body.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { open = open === b.dataset.sec ? null : b.dataset.sec; draw(); });
     sh.body.querySelectorAll('[data-r]').forEach(el => el.onclick = e => { if (e.target.closest('[data-rstar]')) return; choose(all().find(x => x.id === el.dataset.r)); });
     sh.body.querySelectorAll('[data-rstar]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleFavRecipe(b.dataset.rstar); draw(); });
-    sh.body.querySelector('[data-new]').onclick = () => recipeEditor();
+    const nw = sh.body.querySelector('[data-new]'); if (nw) nw.onclick = () => recipeEditor();
     sh.body.querySelector('[data-builtin]').onclick = () => builtinRecipesSheet(choose);
   };
   sh.refresh = draw; draw();
@@ -1564,7 +1569,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v73</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v74</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
