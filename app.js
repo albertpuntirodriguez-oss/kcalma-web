@@ -196,6 +196,7 @@ const I = {
   lg_ok: ['Dins del marge', 'Within the margin', 'Dentro del margen'], lg_over: ['Més de l’objectiu', 'Over the target', 'Más del objetivo'], lg_under: ['Menys de l’objectiu', 'Under the target', 'Menos del objetivo'], lg_exc: ['Dia d’excepció', 'Exception day', 'Día de excepción'], lg_today: ['Avui o dia que encara no ha acabat', 'Today or a day not finished yet', 'Hoy o día que aún no ha terminado'],
   camdenied: ['La càmera està bloquejada. A l’iPhone: Ajustos › Safari › Càmera › Permet. Després tanca l’app i torna-la a obrir. Mentrestant pots escriure el codi a sota.', 'Camera is blocked. On iPhone: Settings › Safari › Camera › Allow. Then close and reopen the app. Meanwhile you can type the code below.', 'La cámara está bloqueada. En iPhone: Ajustes › Safari › Cámara › Permitir. Luego cierra y reabre la app. Mientras tanto puedes escribir el código abajo.'], camnone: ['Aquest dispositiu no té càmera. Escriu el codi a sota.', 'This device has no camera. Type the code below.', 'Este dispositivo no tiene cámara. Escribe el código abajo.'],
   rtcat: ['Categoria', 'Category', 'Categoría'], rtnone: ['Sense categoria', 'No category', 'Sin categoría'], rtnewcat: ['Crea una categoria (Esquena, Cames…)', 'Create a category (Back, Legs…)', 'Crea una categoría (Espalda, Piernas…)'], rtcatname: ['Nom de la categoria', 'Category name', 'Nombre de la categoría'], rtnewin: ['Nova rutina aquí', 'New routine here', 'Nueva rutina aquí'], rtrename: ['Canvia el nom', 'Rename', 'Cambiar el nombre'], rtdelcat: ['Esborra la categoria (les rutines es queden)', 'Delete category (routines stay)', 'Borrar la categoría (las rutinas se quedan)'], rtempty: ['Cap rutina encara', 'No routines yet', 'Ninguna rutina aún'],
+  rtcats: ['Categories', 'Categories', 'Categorías'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -662,6 +663,9 @@ function viewToday() {
   </div>${trainToday(d)}`;
 }
 function trainToday(d) {
+  return trainToday0(d) + `<div class="card"><button class="row" style="width:100%" data-exadd><span class="thumb">＋</span><span class="grow">${t('exadd')}</span></button><div class="row" style="border:0"><div class="grow">${t('exburned')}</div><div class="muted">${r0(burnedOn(d))} kcal</div></div></div>`;
+}
+function trainToday0(d) {
   const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]);
   if (!r) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p>`}<button class="btn primary" id="trainPick">${S.draft ? t('traincont') : t('trainstart')}</button></div>`;
   normItems(r.items);
@@ -708,6 +712,7 @@ function bindToday() {
   app.querySelectorAll('[data-supp]').forEach(b => b.onclick = () => { const l = S.suppLog[d] = S.suppLog[d] || []; const i = l.indexOf(b.dataset.supp); if (i >= 0) l.splice(i, 1); else l.push(b.dataset.supp); save(); render(); });
   bindPlanned(app);
   const tg = app.querySelector('#trainGo'); if (tg) tg.onclick = () => { const r = S.routines.find(x => x.id === (S.trainPlan || {})[d]); if (!r) return; if (S.draft && S.draft.routineId === r.id) sessionSheet(); else startSession(r); };
+  const ea = app.querySelector('[data-exadd]'); if (ea) ea.onclick = () => workoutSheet();
   const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
     if (S.draft) { sessionSheet(); return; }
     actionSheet(t('trainpick'), [{ label: t('newworkout'), run: () => startSession(null) }, { label: t('savedworkouts'), run: () => setTimeout(() => S.routines.length ? actionSheet(t('savedworkouts'), S.routines.map(r => ({ label: rtLabel(r), run: () => startSession(r) }))) : toast(t('noroutines')), 250) }]);
@@ -887,23 +892,20 @@ function viewExercise() {
   const last = sessionsDesc().slice(0, 5);
   return `<h1>${t('exercise')}</h1>
     ${S.draft ? `<div class="card" style="border:1.5px solid var(--accent)"><div class="row" style="border:0"><div class="grow"><b>${t('resume')}</b><div class="muted small">${esc(S.draft.name)}</div></div><button class="btn" data-resume>${t('resumebtn')}</button></div></div>` : ''}
-    <h2>${t('gym')}</h2><div class="card"><button class="row" style="width:100%" data-newroutine><span class="thumb">＋</span><span class="grow">${t('newroutine')}</span></button>
-      <button class="row" style="width:100%" data-newcat><span class="thumb">📁</span><span class="grow">${t('rtnewcat')}</span></button>
-      ${(S.rtCats || []).map(c => { const rs = S.routines.filter(r => r.cat === c.id), open = RTOPEN[c.id]; return `<div class="row" data-cat="${c.id}" style="cursor:pointer"><div class="thumb">📁</div><div class="grow bold">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></div><button class="muted" data-catmenu="${c.id}" style="font-size:22px;padding:4px 10px">⋯</button><span class="muted">${open ? '⌄' : '›'}</span></div>${open ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(r => rtRow(r)).join('')}<button class="row" style="width:100%" data-newin="${c.id}"><span class="thumb">＋</span><span class="grow brand">${t('rtnewin')}</span></button></div>` : ''}`; }).join('')}
-      ${S.routines.filter(r => !(S.rtCats || []).some(c => c.id === r.cat)).map(r => rtRow(r)).join('')}
+    <h2>${t('rtcats')}</h2><div class="card"><button class="row" style="width:100%" data-newcat><span class="thumb">📁</span><span class="grow">${t('rtnewcat')}</span></button>
+      ${(S.rtCats || []).map(c => { const rs = S.routines.filter(r => r.cat === c.id), open = RTOPEN[c.id]; return `<div class="row" data-cat="${c.id}" style="cursor:pointer"><div class="thumb">📁</div><div class="grow bold">${esc(c.name)}<div class="muted small">${rs.length} 🏋️</div></div><button class="muted" data-catmenu="${c.id}" style="font-size:22px;padding:4px 10px">⋯</button><span class="muted">${open ? '⌄' : '›'}</span></div>${open ? `<div style="margin-left:14px;border-left:2px solid var(--line);padding-left:8px">${rs.map(r => rtRow(r)).join('')}<button class="row" style="width:100%" data-newin="${c.id}"><span class="thumb">＋</span><span class="grow brand">${t('rtnewin')}</span></button></div>` : ''}`; }).join('')}</div>
+    <h2>${t('routines')}</h2><div class="card"><button class="row" style="width:100%" data-newroutine><span class="thumb">＋</span><span class="grow">${t('newroutine')}</span></button>
+      ${S.routines.map(r => rtRow(r)).join('')}
       <button class="row" style="width:100%" data-free><span class="thumb">⚡</span><span class="grow">${t('freeworkout')}</span></button></div>
     ${last.length ? `<h2>${t('lastsessions')}</h2><div class="card">${last.map(x => `<div class="row" data-session="${x.id}" style="cursor:pointer"><div class="grow">${esc(x.name)}<div class="muted small">${parseDay(x.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · ${x.items.reduce((a, i) => a + i.sets.length, 0)} ${t('setsdone')} · ${r0(sessionVolume(x))} kg</div></div>${x.items.some(i => i.pr) ? '<span>🏆</span>' : ''}<span class="muted">›</span></div>`).join('')}</div>` : ''}
     <div class="card"><button class="row" style="width:100%;border:0" data-evol><span class="grow">${t('exevol')}</span><span class="muted">›</span></button></div>
     ${weeklyVolHTML()}
-    <h2>${t('exercise')}</h2><div class="card"><button class="row" style="width:100%" data-exadd><span class="thumb">＋</span><span class="grow">${t('exadd')}</span></button>
-    <div class="row"><div class="grow">${t('exburned')}</div><div class="muted">${r0(burnedOn(today()))} kcal</div></div></div>
     <h2>${t('exweek')}</h2><div class="card">${list.length ? list.map(w => `<div class="row"><div class="grow">${esc(w.name) || t('wp_t' + w.type)}<div class="muted small">${w.min} min · ${t('wp_i' + w.int)} · ${parseDay(w.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric' })}</div></div><div class="muted">${r0(w.kcal)} kcal</div><button class="red" data-exdel="${w.id}">✕</button></div>`).join('') : `<p class="muted center">${t('exnone')}</p>`}</div>
     <div class="card"><div class="row"><div class="grow">${t('exaddburned')}<div class="muted small">${t('exaddburnedd')}</div></div><input type="checkbox" id="ab" ${S.addBurned ? 'checked' : ''} style="width:26px;height:26px"></div></div>`;
 }
-const rtRow = r => `<div class="row" data-routine="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${r.items.length} ${t('exercises')}</div></div><span class="muted">›</span></div>`;
+const rtRow = r => `<div class="row" data-routine="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${(S.rtCats || []).find(c => c.id === r.cat) ? esc((S.rtCats.find(c => c.id === r.cat)).name) + ' · ' : ''}${r.items.length} ${t('exercises')}</div></div><span class="muted">›</span></div>`;
 function bindExercise() {
   const q = x => app.querySelector(x);
-  q('[data-exadd]').onclick = () => workoutSheet();
   q('#ab').onchange = e => { S.addBurned = e.target.checked; save(); };
   app.querySelectorAll('[data-exdel]').forEach(b => b.onclick = () => { S.workouts = S.workouts.filter(w => w.id !== b.dataset.exdel); save(); render(); });
   q('[data-newroutine]').onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim(), items: [] }; S.routines.push(r); save(); render(); routineSheet(r.id); });
@@ -1262,8 +1264,8 @@ function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
-    host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v39</p>`); };
+    host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:44px;right:44px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v42</p>`); };
     host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
     host.querySelector('#strip').onclick = () => { CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
