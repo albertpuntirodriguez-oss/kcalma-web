@@ -161,8 +161,13 @@ button { -webkit-tap-highlight-color: transparent; }
 .pop { animation: pop .35s ease; }
 
 /* tira de dies que es llisca dia a dia */
-.wkscroll { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -6px; padding: 0 6px; scroll-padding: 0 6px; scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.wkscroll { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0; padding: 0; scroll-behavior: smooth; overscroll-behavior-x: contain; }
 .wkscroll::-webkit-scrollbar { display: none; }
 .wkcol { flex: 0 0 calc(100% / 7); scroll-snap-align: start; text-align: center; min-width: 0; }
 .wkcol .dow { font-size: 17px; color: var(--muted); padding: 0 0 8px; }
-.wkcol .day { display: grid; width: calc(100% - 4px); margin: 0 2px; aspect-ratio: 1; font-size: 24px; font-weight: 600; }
+.wkcol .day { position: relative; display: grid; place-items: center; width: calc(100% - 4px); margin: 0 2px; aspect-ratio: 1; font-size: 22px; font-weight: 600; border-radius: 50%; color: var(--text); line-height: 1; }
+.wkcol .day svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wkcol .day span { position: relative; }
+/* es llisca de setmana a setmana: només els dilluns són punt d'aturada */
+.wkcol { scroll-snap-align: none; }
+.wkcol:nth-child(7n+1) { scroll-snap-align: start; scroll-snap-stop: always; }

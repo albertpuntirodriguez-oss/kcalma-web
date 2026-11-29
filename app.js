@@ -850,6 +850,7 @@ function bindFood() {
       <h2>${t('mine')}</h2><div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow">${t('newrecipe')}</span></button>${mine.map(row).join('')}</div>${built.length ? `<h2>${t('builtin')}</h2><div class="card">${built.map(row).join('')}</div>` : ''}`;
     host.querySelector('[data-new]').onclick = () => recipeEditor();
     host.querySelectorAll('[data-r]').forEach(el => el.onclick = () => recipeSheet(S.recipes.concat(RECIPES).find(r => r.id === el.dataset.r)));
+    makeSwipeDelete([...host.querySelectorAll('[data-r]')].filter(el => S.recipes.some(x => x.id === el.dataset.r)), row => { if (!confirm(t('delete') + '?')) return; const id = row.dataset.r; mutate(t('deleted'), () => { S.recipes = S.recipes.filter(x => x.id !== id); }); });
     host.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
       const id = b.dataset.rc || null;
       if (id && RCAT === id) {   // tocar la categoria triada: canviar-li el nom o esborrar-la
@@ -1023,8 +1024,9 @@ function bindExercise() {
   q('[data-impr]').onclick = importRoutine;
   const qq = q('#rtq'); if (qq) qq.oninput = () => { const v = norm(qq.value).trim(); app.querySelectorAll('[data-routine]').forEach(r => { r.style.display = !v || norm(r.textContent).includes(v) ? '' : 'none'; }); };
   const rc = q('[data-newroutine]').closest('.card');
-  makeSortable(rc, '[data-routine][data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
+  makeSortable(rc, '.swrap[data-sid]', '[data-grip]', ids => { S.routines.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); });
   app.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-grip]')) return; routineSheet(r.dataset.routine); });
+  makeSwipeDelete([...app.querySelectorAll('[data-routine]')], row => { if (!confirm(t('delroutine') + '?')) return; const id = row.dataset.routine; S.routines = S.routines.filter(x => x.id !== id); Object.keys(S.trainPlan || {}).forEach(k => { if (S.trainPlan[k] === id) delete S.trainPlan[k]; }); save(); render(); });
   app.querySelectorAll('[data-session]').forEach(r => r.onclick = () => sessionDetail(r.dataset.session));
   q('[data-evol]').onclick = () => exEvolSheet();
 }
@@ -1200,6 +1202,28 @@ function routineSheet(id) {
   draw();
 }
 
+// llisca cap a l'esquerra: apareix "Elimina"
+function makeSwipeDelete(rows, onDelete) {
+  rows.forEach(row => {
+    const wrap = document.createElement('div'); wrap.className = 'swrap'; wrap.style.cssText = 'position:relative;overflow:hidden'; if (row.dataset.sid) wrap.dataset.sid = row.dataset.sid;
+    row.parentNode.insertBefore(wrap, row);
+    const btn = document.createElement('button'); btn.textContent = t('delete'); btn.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:92px;background:var(--red);color:#fff;font-weight:700;font-size:16px;border-radius:0';
+    wrap.appendChild(btn); wrap.appendChild(row);
+    row.style.position = 'relative'; row.style.background = 'var(--card)'; row.style.touchAction = 'pan-y';
+    let sx = 0, sy = 0, dx = 0, down = false, drag = false, open = false, moved = false;
+    const close = () => { open = false; row.style.transition = 'transform .2s'; row.style.transform = ''; };
+    row.addEventListener('pointerdown', e => { if (e.target.closest('[data-grip]')) return; down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; });
+    row.addEventListener('pointermove', e => {
+      if (!down) return; dx = e.clientX - sx; const dy = e.clientY - sy;
+      if (!drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { drag = true; try { row.setPointerCapture(e.pointerId); } catch (x) {} row.style.transition = 'none'; }
+      if (drag) { moved = true; row.style.transform = `translateX(${Math.min(0, Math.max(-110, (open ? -92 : 0) + dx))}px)`; }
+    });
+    const end = () => { if (drag) { open = (open ? -92 : 0) + dx < -46; row.style.transition = 'transform .2s'; row.style.transform = open ? 'translateX(-92px)' : ''; } down = false; drag = false; };
+    row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
+    row.addEventListener('click', e => { if (moved || open) { e.stopImmediatePropagation(); e.preventDefault(); if (!moved && open) close(); moved = false; } }, true);
+    btn.onclick = e => { e.stopPropagation(); onDelete(row); };
+  });
+}
 // reordenar arrossegant: el 'grip' (≡) mou l'element dins del seu contenidor
 function makeSortable(container, itemSel, gripSel, onDone) {
   container.querySelectorAll(gripSel).forEach(h => {
@@ -1434,7 +1458,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v61</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v64</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
