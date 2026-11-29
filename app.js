@@ -208,6 +208,8 @@ const I = {
   shopemptyh: ['Planifica menjars al calendari o afegeix aliments amb el botó de dalt i apareixeran aquí.', 'Plan meals in the calendar or add foods with the button above and they will show here.', 'Planifica comidas en el calendario o añade alimentos con el botón de arriba y aparecerán aquí.'], exempty: ['Encara no tens cap rutina', 'You have no routines yet', 'Aún no tienes ninguna rutina'], exemptyh: ['Crea’n una de zero o fes servir una plantilla (Push, Pull, Legs…).', 'Create one from scratch or use a template (Push, Pull, Legs…).', 'Crea una desde cero o usa una plantilla (Push, Pull, Legs…).'], rtcatsh: ['Agrupa rutines: Esquena, Cames, Pit…', 'Group routines: Back, Legs, Chest…', 'Agrupa rutinas: Espalda, Piernas, Pecho…'], rtsh: ['Pica una rutina per editar-la. ▲▼ canvia l’ordre.', 'Tap a routine to edit it. ▲▼ changes the order.', 'Toca una rutina para editarla. ▲▼ cambia el orden.'],
   exn: ['Exercici %s de %s', 'Exercise %s of %s', 'Ejercicio %s de %s'], nextex: ['Següent exercici', 'Next exercise', 'Siguiente ejercicio'], prevex: ['Anterior', 'Previous', 'Anterior'], restbetween: ['Descans entre sèries', 'Rest between sets', 'Descanso entre series'],
   addroutine: ['Afegeix una rutina', 'Add a routine', 'Añadir una rutina'], createroutine: ['Crea una rutina', 'Create a routine', 'Crear una rutina'],
+  addexercises: ['Afegeix exercicis', 'Add exercises', 'Añadir ejercicios'],
+  addtoday: ['Afegeix-la a l’entrenament d’avui', 'Add it to today’s workout', 'Añádela al entrenamiento de hoy'], addedtoday: ['Afegida a avui (comença des de Principal)', 'Added to today (start it from Home)', 'Añadida a hoy (empieza desde Principal)'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -724,7 +726,7 @@ function trainToday0(d) {
   return `<h2>${t('traintoday')}</h2><div class="card"><div class="bold" style="font-size:18px">${esc(r.name)} ${done ? '✅' : ''}</div>
     ${r.items.map(it => `<div class="row small"><div class="grow">${esc(exLabel(it))}</div><div class="muted">${it.sets.length} × ${esc([...new Set(it.sets.map(z => z.r))].join('/'))}</div></div>`).join('')}
     <p class="muted small">${t('trainhint')}</p>
-    <button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button>${cont ? '' : `<p></p><button class="btn" id="trainPick" style="width:100%">${t('trainother')}</button>`}</div>`;
+    ${r.items.length ? `<button class="btn primary" id="trainGo">${cont ? t('traincont') : t('trainstart')}</button>` : `<button class="btn primary" id="trainEdit">${t('addexercises')}</button>`}${cont ? '' : `<p></p><button class="btn" id="trainPick" style="width:100%">${t('trainother')}</button>`}</div>`;
 }
 function plannedRow(p) {
   return `<div class="row"><div class="grow">${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
@@ -771,6 +773,7 @@ function bindToday() {
   const ar = app.querySelector('#addRt'); if (ar) ar.onclick = () => { if (!S.routines.length) { toast(t('noroutines')); return; } savedWorkoutsSheet(r => { S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); }); };
   const nr = app.querySelector('#newRt'); if (nr) nr.onclick = () => askText(t('newroutine'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('newroutine'), items: [], cat: '' }; S.routines.push(r); S.trainPlan = S.trainPlan || {}; S.trainPlan[d] = r.id; save(); render(); routineSheet(r.id); });
   const fw = app.querySelector('#freeW'); if (fw) fw.onclick = () => startSession(null);
+  const te = app.querySelector('#trainEdit'); if (te) te.onclick = () => routineSheet((S.trainPlan || {})[d]);
   const dg = app.querySelector('#draftGo'); if (dg) dg.onclick = () => sessionSheet();
   const tp = app.querySelector('#trainPick'); if (tp) tp.onclick = () => {
     if (S.draft) { sessionSheet(); return; }
@@ -960,7 +963,7 @@ function viewExercise() {
       <button class="row" style="width:100%" data-impr><span class="thumb">📥</span><span class="grow">${t('importR')}</span></button>
       ${S.routines.length > 3 ? `<input type="search" id="rtq" placeholder="${t('rsearch')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin:10px 0">` : ''}
       ${S.routines.map(r => rtRow(r)).join('')}
-      <button class="row" style="width:100%" data-free><span class="thumb">⚡</span><span class="grow">${t('freeworkout')}</span></button></div>
+      </div>
     ${last.length ? `<h2>${t('lastsessions')}</h2><div class="card">${last.map(x => `<div class="row" data-session="${x.id}" style="cursor:pointer"><div class="grow">${esc(x.name)}<div class="muted small">${parseDay(x.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })} · ${x.items.reduce((a, i) => a + i.sets.length, 0)} ${t('setsdone')} · ${r0(sessionVolume(x))} kg</div></div>${x.items.some(i => i.pr) ? '<span>🏆</span>' : ''}<span class="muted">›</span></div>`).join('')}</div>` : ''}
     <div class="card"><button class="row" style="width:100%;border:0" data-evol><span class="grow">${t('exevol')}</span><span class="muted">›</span></button></div>
     ${weeklyVolHTML()}
@@ -987,7 +990,6 @@ function bindExercise() {
   const mv = (id, d) => { const i = S.routines.findIndex(r => r.id === id), j = i + d; if (i < 0 || j < 0 || j >= S.routines.length) return; [S.routines[i], S.routines[j]] = [S.routines[j], S.routines[i]]; save(); render(); };
   app.querySelectorAll('[data-rup]').forEach(b => b.onclick = e => { e.stopPropagation(); mv(b.dataset.rup, -1); });
   app.querySelectorAll('[data-rdn]').forEach(b => b.onclick = e => { e.stopPropagation(); mv(b.dataset.rdn, 1); });
-  q('[data-free]').onclick = () => startSession(null);
   if (q('[data-resume]')) q('[data-resume]').onclick = () => sessionSheet();
   app.querySelectorAll('[data-routine]').forEach(r => r.onclick = e => { if (e.target.closest('[data-rup],[data-rdn]')) return; routineSheet(r.dataset.routine); });
   app.querySelectorAll('[data-session]').forEach(r => r.onclick = () => sessionDetail(r.dataset.session));
@@ -1144,7 +1146,7 @@ function routineSheet(id) {
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-radd="${ix}">${t('addset')}</button><button class="btn small" data-rrm="${ix}">${t('rmset')}</button></div>
         ${ix < r.items.length - 1 ? `<label class="row" style="border:0;padding:12px 0 0"><span class="grow">${t('superset')}</span><input type="checkbox" data-ss="${ix}" ${it.ss ? 'checked' : ''} style="width:26px;height:26px"></label>` : ''}</div>`).join('')}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
-      <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${t('start')}</button><p></p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dup" style="flex:1">${t('dupl')}</button><button class="btn" id="share" style="flex:1">${t('shareR')}</button></div><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
+      <button class="btn primary" id="go" ${r.items.length ? '' : 'disabled'}>${(S.trainPlan || {})[today()] === r.id ? '✓ ' + t('addedtoday') : t('addtoday')}</button><p></p><div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dup" style="flex:1">${t('dupl')}</button><button class="btn" id="share" style="flex:1">${t('shareR')}</button></div><button class="btn danger" id="del" style="width:100%">${t('delroutine')}</button>`;
     sh.body.scrollTop = top;
     const rc = sh.body.querySelector('#rcat'); if (rc) rc.onclick = () => actionSheet(t('rtcat'), [{ label: t('rtnone'), run: () => { r.cat = ''; save(); draw(); } }].concat(S.rtCats.map(c => ({ label: c.name, run: () => { r.cat = c.id; save(); draw(); } }))));
     sh.body.querySelector('#rn').onchange = e => { r.name = e.target.value.trim() || r.name; save(); };
@@ -1160,7 +1162,7 @@ function routineSheet(id) {
     sh.body.querySelectorAll('[data-rrm]').forEach(b => b.onclick = () => { const it = r.items[+b.dataset.rrm]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
     sh.body.querySelectorAll('[data-ss]').forEach(b => b.onchange = () => { r.items[+b.dataset.ss].ss = b.checked; save(); });
     sh.body.querySelector('#addx').onclick = () => exPicker(ex => { r.items.push(Object.assign(ex, { sets: [0, 1, 2].map(() => ({ r: 10, kg: 0, rir: '' })), ss: false })); save(); draw(); });
-    sh.body.querySelector('#go').onclick = () => { sh.close(); startSession(r); };
+    sh.body.querySelector('#go').onclick = () => { S.trainPlan = S.trainPlan || {}; S.trainPlan[today()] = r.id; save(); toast('✓ ' + t('addedtoday')); sh.close(); };
     sh.body.querySelector('#del').onclick = () => { if (confirm(t('delroutine') + '?')) { S.routines = S.routines.filter(x => x.id !== id); save(); sh.close(); } };
   };
   draw();
@@ -1364,7 +1366,7 @@ function calendarView(host) {
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
     const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:44px;right:44px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v50</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v52</p>`); };
     host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
     host.querySelector('#strip').onclick = () => { CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
     return;
