@@ -213,6 +213,9 @@ const I = {
   activities: ['activitats', 'activities', 'actividades'], noburned: ['Avui encara no has fet cap activitat.', 'No activity logged today yet.', 'Hoy aún no has registrado ninguna actividad.'], burnedhow: ['És una estimació: depèn del tipus d’activitat, la durada, la intensitat i el teu pes.', 'This is an estimate: it depends on the activity type, duration, intensity and your weight.', 'Es una estimación: depende del tipo de actividad, la duración, la intensidad y tu peso.'],
   intensity: ['Intensitat', 'Intensity', 'Intensidad'],
   delboth: ['Això també esborrarà l’entrenament (exercicis, pesos i sèries). Continuar?', 'This will also delete the workout (exercises, weights and sets). Continue?', 'Esto también borrará el entrenamiento (ejercicios, pesos y series). ¿Continuar?'],
+  doneall: ['Marca tot l’exercici', 'Mark the whole exercise', 'Marcar todo el ejercicio'],
+  startrest: ['Inicia', 'Start', 'Iniciar'],
+  back2: ['Enrere', 'Back', 'Atrás'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -438,7 +441,14 @@ class Picker {
     const q = norm(this.q).trim(), words = q.split(/\s+/).filter(Boolean);
     let list, html = '';
     const base = allFoods();
-    const shortcuts = !q && this.cat === 'Tot' && !this.macro;
+    const shortcuts = !q && this.cat === 'Tot' && !this.macro && !this.showCats;
+    if (this.showCats && !q) {   // llista de categories
+      const res0 = this.el.querySelector('#res');
+      res0.innerHTML = `<div class="card"><button class="row" style="width:100%" data-catback><span class="grow brand" style="text-align:left">‹ ${t('back2')}</span></button>${CATS.map(c => { const fs = base.filter(f => f.category === c); return fs.length ? `<button class="row" style="width:100%" data-catpick="${esc(c)}"><span class="thumb">${fs[0].emoji || '🍽️'}</span><span class="grow" style="text-align:left">${esc(t('cat.' + c))}<div class="muted small">${fs.length}</div></span><span class="muted">›</span></button>` : ''; }).join('')}</div>`;
+      res0.querySelector('[data-catback]').onclick = () => { this.showCats = false; this.results(); };
+      res0.querySelectorAll('[data-catpick]').forEach(b => b.onclick = () => { this.cat = b.dataset.catpick; this.showCats = false; this.lim = 40; this.results(); });
+      return;
+    }
     if (this.cat === 'Favorits') {
       list = S.favs.map(foodById).filter(Boolean);
       html += list.length ? `<div class="card">${list.map(f => this.row(f)).join('')}</div>` : `<p class="muted center">${t('nofav')}</p>`;
@@ -457,7 +467,8 @@ class Picker {
         html += `<h2>${t('table')}</h2>`;
       }
       this.lim = this.lim || 40; html += `<div class="card">${list.length ? list.slice(0, this.lim).map(f => this.row(f)).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > this.lim ? `<button class="row" style="width:100%" data-more><span class="grow brand center">${t('showmore')} (${list.length - this.lim})</span></button>` : ''}</div>`;
-      if (shortcuts) html = `<div class="card"><button class="row" style="width:100%" data-custom><span class="thumb">＋</span><span class="grow">${t('custom')}</span></button></div>` + html;
+      if (!q && this.cat !== 'Tot' && this.cat !== 'Favorits') html = `<div class="card"><button class="row" style="width:100%" data-catall><span class="grow brand" style="text-align:left">‹ ${t('cats')} · ${esc(t('cat.' + this.cat))}</span></button></div>` + html;
+      if (shortcuts) html = `<div class="card"><button class="row" style="width:100%" data-custom><span class="thumb">＋</span><span class="grow">${t('custom')}</span></button><button class="row" style="width:100%" data-cats><span class="thumb">📁</span><span class="grow">${t('cats')}</span><span class="muted">›</span></button></div>` + html;
     }
     if (q.length >= 3 && this.cat === 'Tot' && !this.o.noOff) html += `<h2>${t('offsec')}</h2><div id="off" class="card"><button class="row" style="width:100%;border:0" id="offb"><span class="thumb">🔍</span><span class="grow">${t('offsearch', esc(this.q.trim()))}</span></button></div>`;
     const res = this.el.querySelector('#res'); res.innerHTML = html;
@@ -465,6 +476,8 @@ class Picker {
     res.querySelectorAll('[data-f]').forEach(r => r.onclick = e => { if (e.target.closest('[data-star]')) return; this.o.onPick(foodById(r.dataset.f)); });
     res.querySelectorAll('[data-star]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.star, i = S.favs.indexOf(id); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(id); save(); this.results(); });
     const mo = res.querySelector('[data-more]'); if (mo) mo.onclick = () => { this.lim += 60; this.results(); };
+    const cb = res.querySelector('[data-catall]'); if (cb) cb.onclick = () => { this.cat = 'Tot'; this.showCats = true; this.results(); };
+    const cs = res.querySelector('[data-cats]'); if (cs) cs.onclick = () => { this.showCats = true; this.results(); };
     const c = res.querySelector('[data-custom]'); if (c) c.onclick = () => customFoodSheet(f => this.o.onPick(f));
   }
 }
@@ -1217,7 +1230,7 @@ function sessionSheet() {
     const nav = d.items.length ? `<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px">${d.items.map((it, i) => `<button data-goto="${i}" class="chip ${i === cur ? 'on' : ''}" style="min-width:38px;${exDone(i) && i !== cur ? 'border:1.5px solid var(--accent);color:var(--accent)' : ''}">${exDone(i) ? '✓' : i + 1}</button>`).join('')}</div><p class="muted small center" style="margin:0 0 8px">${t('exn', cur + 1, d.items.length)}</p>` : '';
     const last = cur >= d.items.length - 1, bar = d.items.length ? `<div style="display:flex;gap:8px;margin:4px 0 10px">${cur > 0 ? `<button class="btn" data-prev style="flex:1;padding:14px">← ${t('prevex')}</button>` : ''}${!last ? `<button class="btn ${exDone(cur) ? 'primary' : ''}" data-next style="flex:2;padding:14px">${t('nextex')} →</button>` : ''}</div>` : '';
     sh.body.innerHTML = `<div class="muted small center" id="el" style="margin-bottom:8px"></div>${nav}
-      ${d.items.map((it, ix) => { if (ix !== cur) return ''; const ls = lastSets(it.k); const linkedPrev = ix > 0 && d.items[ix - 1].ss; return `${linkedPrev ? '' : ''}<div class="card" style="${linkedPrev ? 'margin-top:-8px;border-top-left-radius:8px;border-top-right-radius:8px;' : ''}${it.ss ? 'border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:6px;' : ''}${it.ss || linkedPrev ? 'border:1.5px solid var(--accent);' : ''}">${it.ss || linkedPrev ? `<div class="small brand bold" style="margin-bottom:6px">${t('supertag')} ${it.ss && !linkedPrev ? '⌄' : linkedPrev && it.ss ? '⌃⌄' : '⌃'}</div>` : ''}<div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div>${ls ? `<div class="small brand">⏱ ${t('lasttime')}: ${ls.map(fmtSet).join(' · ')}</div>` : ''}</div><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
+      ${d.items.map((it, ix) => { if (ix !== cur) return ''; const ls = lastSets(it.k); const linkedPrev = ix > 0 && d.items[ix - 1].ss; return `${linkedPrev ? '' : ''}<div class="card" style="${linkedPrev ? 'margin-top:-8px;border-top-left-radius:8px;border-top-right-radius:8px;' : ''}${it.ss ? 'border-bottom-left-radius:8px;border-bottom-right-radius:8px;margin-bottom:6px;' : ''}${it.ss || linkedPrev ? 'border:1.5px solid var(--accent);' : ''}">${it.ss || linkedPrev ? `<div class="small brand bold" style="margin-bottom:6px">${t('supertag')} ${it.ss && !linkedPrev ? '⌄' : linkedPrev && it.ss ? '⌃⌄' : '⌃'}</div>` : ''}<div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div>${ls ? `<div class="small brand">⏱ ${t('lasttime')}: ${ls.map(fmtSet).join(' · ')}</div>` : ''}</div><button class="btn" data-doneall="${ix}" style="margin-right:8px;min-width:46px;${it.sets.length && it.sets.every(z => z.done) ? 'background:var(--accent);color:var(--accent-text)' : ''}" title="${t('doneall')}">✓ ${t('all')}</button><button class="red" data-rmx="${ix}" style="font-size:22px">✕</button></div>
         ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:18px">${si + 1}</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.r" value="${z.r}" class="numbox" style="width:56px!important;padding:9px 6px!important;text-align:center"><span>×</span>
           <input type="text" inputmode="decimal" autocomplete="off" data-v="${ix}.${si}.kg" value="${z.kg}" class="numbox" style="width:72px!important;padding:9px 6px!important;text-align:center"><span class="muted small">kg</span>
@@ -1225,11 +1238,13 @@ function sessionSheet() {
           <button data-done="${ix}.${si}" class="btn" style="margin-left:auto;min-width:42px;padding:9px 10px;${z.done ? 'background:var(--accent);color:var(--accent-text)' : ''}">✓</button></div>`).join('')}
         <div class="row" style="border:0;padding:8px 0 0"><span class="grow small muted" style="min-width:0">${t('restbetween')}</span><select data-rest2="${ix}" style="width:auto;font-size:16px;padding:8px 10px;border-radius:12px;background:var(--card2);color:var(--text);border:0">${[0, 30, 45, 60, 90, 120, 180, 240].map(v => `<option value="${v}" ${(it.rest || 0) === v ? 'selected' : ''}>${v ? v + 's' : S.restSec + 's'}</option>`).join('')}</select></div>
         <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small" data-addset="${ix}">${t('addset')}</button><button class="btn small" data-rep="${ix}">${t('repset')}</button><button class="btn small" data-rmset="${ix}">${t('rmset')}</button></div></div>`; }).join('')}
+      <div id="restbar" style="margin:6px 0 10px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
+        <button class="btn primary small" id="rstart" style="padding:8px 16px;width:auto;flex:none">▶ ${t('startrest')}</button><button class="btn small" id="rstop" style="width:auto;flex:none;margin-left:auto">${t('stoprest')}</button>
+        <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap">${[30, 45, 60, 90, 120, 180].map(x => `<button class="chip ${S.restSec === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}</div></div>
       ${bar}
       <button class="btn" id="addx" style="width:100%;padding:14px;margin-bottom:10px">＋ ${t('addex')}</button>
       <button class="btn ${last && exDone(cur) ? 'primary' : ''}" id="fin" style="width:100%;padding:14px">${t('finishw')}</button><p></p><button class="btn danger" id="disc" style="width:100%">${t('discardw')}</button>
-      <div id="restbar" style="position:sticky;bottom:-8px;margin-top:14px;background:var(--card2);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${t('rest')}</b><span id="rt" class="bold" style="min-width:48px">—</span>
-        ${[60, 90, 120, 180].map(x => `<button class="chip ${S.restSec === x ? 'on' : ''}" data-rs="${x}" style="padding:6px 10px">${x}s</button>`).join('')}<button class="btn small" id="rstop" style="margin-left:auto">${t('stoprest')}</button></div>`;
+      `;
     sh.body.scrollTop = top;
     sh.body.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { cur = +b.dataset.goto; draw(); sh.body.scrollTop = 0; });
     const pv = sh.body.querySelector('[data-prev]'); if (pv) pv.onclick = () => { cur = Math.max(0, cur - 1); draw(); sh.body.scrollTop = 0; };
@@ -1242,9 +1257,11 @@ function sessionSheet() {
     sh.body.querySelectorAll('[data-addset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.addset], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; it.sets.push({ r: l.r, kg: l.kg, rir: '', done: false }); save(); draw(); });
     sh.body.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rep], l = it.sets[it.sets.length - 1] || { r: 10, kg: 0 }; if (it.sets.length && !l.done) l.done = true; it.sets.push({ r: l.r, kg: l.kg, rir: l.rir === undefined ? '' : l.rir, done: false }); if (!it.ss) { restEnd = Date.now() + (it.rest || S.restSec) * 1000; restOver = 0; beepPrime(); } save(); draw(); });
     sh.body.querySelectorAll('[data-rmset]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.rmset]; if (it.sets.length > 1) it.sets.pop(); save(); draw(); });
+    sh.body.querySelectorAll('[data-doneall]').forEach(b => b.onclick = () => { const it = d.items[+b.dataset.doneall], all = it.sets.every(z => z.done); it.sets.forEach(z => { z.done = !all; }); save(); if (!all && !it.ss) { restEnd = Date.now() + (it.rest || S.restSec) * 1000; restOver = 0; beepPrime(); } draw(); });
     sh.body.querySelectorAll('[data-rmx]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.rmx, 1); save(); draw(); });
     sh.body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { S.restSec = +b.dataset.rs; restEnd = Date.now() + S.restSec * 1000; restOver = 0; save(); beepPrime(); sh.body.querySelectorAll('[data-rs]').forEach(x => x.classList.toggle('on', +x.dataset.rs === S.restSec)); });
     sh.body.querySelector('#rstop').onclick = () => { restEnd = 0; restOver = 0; };
+    sh.body.querySelector('#rstart').onclick = () => { const it = d.items[cur]; restEnd = Date.now() + ((it && it.rest) || S.restSec) * 1000; restOver = 0; beepPrime(); };
     sh.body.querySelector('#addx').onclick = () => exPicker(ex => { cur = d.items.length; const l = lastSets(ex.k); d.items.push(Object.assign(ex, { sets: [0, 1, 2].map(i => { const z = l && (l[i] || l[l.length - 1]); return { r: z ? z.r : 10, kg: z ? z.kg : 0, rir: '', done: false }; }) })); save(); draw(); });
     sh.body.querySelector('#fin').onclick = finish;
     sh.body.querySelector('#disc').onclick = () => { if (confirm(t('discardask'))) { S.draft = null; save(); sh.close(); } };
@@ -1378,7 +1395,7 @@ function dayStatus(k) {
   if (g === null) red = over; else if (isLoss(g)) red = over; else if (g === 3) red = !over; else red = true;
   return { c: red ? '#ff6b6b' : '#ffb84d', pct };
 }
-let CALOPEN = false;
+let CALOPEN = false, WEEKOFF = 0, SWIPED = 0;
 function dayCell(k) {
   const st = dayStatus(k), C = 2 * Math.PI * 44;
   return `<button class="day ${k === today() ? 'today' : ''}" data-day="${k}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" style="stroke:var(--line)" stroke-width="7"/>${st.pct > 0 ? `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * st.pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>` : (k > today() ? '' : `<circle cx="50" cy="50" r="44" fill="none" style="stroke:${st.c}" stroke-width="7" opacity=".5"/>`)}</svg><span>${+k.slice(8)}</span></button>`;
@@ -1386,11 +1403,18 @@ function dayCell(k) {
 function calendarView(host) {
   const dows = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2));
   if (!CALOPEN) {   // només 3 dies enrere i 3 endavant; si piques, s'obre tot el mes
-    const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon));   // la setmana d'avui (dl–dg)
-    host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:44px;right:44px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v55</p>`); };
-    host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); daySheet(b.dataset.day); });
-    host.querySelector('#strip').onclick = () => { CALOPEN = true; MONTH = today().slice(0, 7); calendarView(host); };
+    const mon = (parseDay(today()).getDay() + 6) % 7, days = [0, 1, 2, 3, 4, 5, 6].map(n => addDays(today(), n - mon + WEEKOFF * 7));   // la setmana d'avui (dl–dg)
+    host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 34px;position:relative"><div class="bold center" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px">${esc([...new Set([days[0], days[6]].map(k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase())))].join(' – '))}</div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button><div class="cal bigweek">${days.map(k => `<div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>`).join('')}${days.map(k => dayCell(k)).join('')}</div>${WEEKOFF ? `<div class="center" style="margin-top:14px"><button id="caltoday" class="brand bold" style="font-size:15px">${t('todayd')}</button></div>` : ''}</div>`;
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v60</p>`); };
+    host.querySelectorAll('[data-day]').forEach(b => b.onclick = e => { e.stopPropagation(); if (Date.now() - SWIPED < 400) return; daySheet(b.dataset.day); });
+    const go = d => { WEEKOFF += d; calendarView(host); };
+    host.querySelector('#calprev').onclick = e => { e.stopPropagation(); go(-1); };
+    host.querySelector('#calnext').onclick = e => { e.stopPropagation(); go(1); };
+    const ct = host.querySelector('#caltoday'); if (ct) ct.onclick = e => { e.stopPropagation(); WEEKOFF = 0; calendarView(host); };
+    const strip = host.querySelector('#strip'); let tx = null, ty = 0;
+    strip.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    strip.addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { SWIPED = Date.now(); go(dx < 0 ? 1 : -1); } }, { passive: true });
+    strip.onclick = () => { if (Date.now() - SWIPED < 400) return; CALOPEN = true; MONTH = addDays(today(), WEEKOFF * 7).slice(0, 7); calendarView(host); };
     return;
   }
   const [Y, M] = MONTH.split('-').map(Number), first = new Date(Y, M - 1, 1), n = new Date(Y, M, 0).getDate();
