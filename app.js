@@ -226,6 +226,7 @@ const I = {
   restsecs: ['Temps (s)', 'Time (s)', 'Tiempo (s)'],
   addtrain: ['Afegeix un entrenament', 'Add a workout', 'Añadir un entrenamiento'], otheract: ['Cardio, esports d’equip, HYROX i altres', 'Cardio, team sports, HYROX and more', 'Cardio, deportes de equipo, HYROX y más'], trainfree2b: ['Exercici lliure (crea la rutina ara)', 'Free workout (build the routine now)', 'Ejercicio libre (crea la rutina ahora)'], planact: ['Planifica una activitat', 'Plan an activity', 'Planifica una actividad'], actdone: ['Fet', 'Done', 'Hecho'], actmark: ['Marca com a fet', 'Mark as done', 'Marcar como hecho'],
   templh: ['Tria una plantilla i afegeix-la a les teves rutines. Toca ☆ per fer-la preferida: les preferides surten primer.', 'Pick a template and add it to your routines. Tap ☆ to make it a favourite: favourites come first.', 'Elige una plantilla y añádela a tus rutinas. Toca ☆ para hacerla favorita: las favoritas salen primero.'], addmine: ['Afegeix', 'Add', 'Añadir'], inmine: ['A les meves', 'In mine', 'En las mías'],
+  tapview: ['toca per veure-la', 'tap to view', 'toca para verla'], suppdose: ['Dosi', 'Dose', 'Dosis'], suppdoseph: ['Ex.: 5 g, 1 càpsula, 1000 UI', 'E.g. 5 g, 1 capsule, 1000 IU', 'Ej.: 5 g, 1 cápsula, 1000 UI'], meal: ['Àpat', 'Meal', 'Comida'],
   mealsof: ['Àpats', 'Meals', 'Comidas'], from: ['Amb', 'With', 'Con'], min: ['min', 'min', 'min']
 };
 const LANGS = { ca: 'Català', es: 'Español', en: 'English' };
@@ -287,7 +288,7 @@ function addMealEntry(e) { S.meals.push(Object.assign({ id: uid(), ts: Date.now(
 function buildFood(f, g, type, day) { const it = mkItem(f, g); return fromItems([it], { day, type, title: it.n, grams: g, recipe: false }); }
 function buildRecipe(r, type, day) {
   const items = r.items.map(i => { const f = foodById(i.f); return f ? mkItem(f, i.g) : null; }).filter(Boolean);
-  const e = fromItems(items, { day, type, title: r.name, recipe: true }); if (S.rphotos[r.id]) e.photo = S.rphotos[r.id]; return e;
+  const e = fromItems(items, { day, type, title: r.name, recipe: true, rid: r.id }); if (S.rphotos[r.id]) e.photo = S.rphotos[r.id]; return e;
 }
 const MEAL_ALIAS = { esmorzar: 'Esmorzar', breakfast: 'Esmorzar', desayuno: 'Esmorzar', dinar: 'Dinar', lunch: 'Dinar', comida: 'Dinar', almuerzo: 'Dinar', berenar: 'Berenar', snack: 'Berenar', merienda: 'Berenar', sopar: 'Sopar', dinner: 'Sopar', cena: 'Sopar', altres: 'Altres', other: 'Altres', otros: 'Altres' };
 function findFood(x) {
@@ -458,6 +459,11 @@ function openSheet(title, html, opts = {}) {
   bg.innerHTML = `<div class="sheet ${opts.tall ? 'tall' : ''} ${opts.full ? 'full' : ''}">${head}<div class="body">${html}</div></div>`;
   const api = { el: bg, body: bg.querySelector('.body'), close() { bg.remove(); sheetStack = sheetStack.filter(s => s !== api); if (opts.onClose) opts.onClose(); } };
   bg.addEventListener('click', e => { if (opts.full) return; if (e.target === bg || e.target.closest('[data-x]')) api.close(); });
+  if (!opts.full) {
+    let tx = 0, ty = 0, ok = false;
+    bg.addEventListener('touchstart', e => { const tg = e.target; ok = !tg.closest('.swrap, .wkscroll, input, textarea, select, [data-grip]'); tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    bg.addEventListener('touchend', e => { if (!ok) return; ok = false; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (dx < -90 && Math.abs(dy) < 60 && Math.abs(dx) > Math.abs(dy) * 2 && sheetStack[sheetStack.length - 1] === api) api.close(); }, { passive: true });
+  }
   sheetsEl.appendChild(bg); sheetStack.push(api);
   return api;
 }
@@ -640,11 +646,11 @@ function addRecipeFlow(day, meal, plan) {
 function quickFlow(day, meal, editing) {
   const e = editing;
   const sh = openSheet(t('quick'), `<p class="muted small">${t('quickhint')}</p>
-    <div class="card"><input type="text" id="d" placeholder="${t('descr')}" value="${esc(e ? e.title : '')}" autocorrect="off" spellcheck="false"><div style="height:8px"></div>
-    <input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="k" placeholder="kcal" value="${e ? r0(e.kcal) : ''}">
-    <p class="muted small">${t('macrosopt')}</p>
-    <div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="p" placeholder="${t('protein')}" value="${e && e.protein ? r0(e.protein) : ''}"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="c" placeholder="${t('carbs')}" value="${e && e.carbs ? r0(e.carbs) : ''}"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="f" placeholder="${t('fat')}" value="${e && e.fat ? r0(e.fat) : ''}"></div></div>
-    <div class="seg" id="mseg">${MEALS.map(m => `<button data-m="${m}">${t(m)}</button>`).join('')}</div>
+    <div class="card"><div class="lbl" style="margin-top:0">${t('descr')}</div><input type="text" id="d" placeholder="${t('descr')}" value="${esc(e ? e.title : '')}" autocorrect="off" spellcheck="false"></div>
+    <div class="card"><div class="lbl" style="margin-top:0">kcal</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="k" placeholder="kcal" value="${e ? r0(e.kcal) : ''}"></div>
+    <p class="muted small" style="margin:6px 4px">${t('macrosopt')}</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px">${[['p', 'protein', e && e.protein], ['c', 'carbs', e && e.carbs], ['f', 'fat', e && e.fat]].map(([id, k, v]) => `<div class="card" style="flex:1;margin:0;padding:10px"><div class="lbl" style="margin:0 0 6px;font-size:12px">${t(k)} (g)</div><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="${id}" placeholder="0" value="${v ? r0(v) : ''}" style="padding:10px 8px;text-align:center"></div>`).join('')}</div>
+    <div class="card"><div class="lbl" style="margin-top:0">${t('meal')}</div><div class="seg" id="mseg">${MEALS.map(m => `<button data-m="${m}">${t(m)}</button>`).join('')}</div></div>
     <button class="btn primary" id="ok">${t('save')}</button>`);
   let m = meal || (e && e.type) || currentType();
   const upd = () => sh.body.querySelectorAll('#mseg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); upd();
@@ -749,9 +755,8 @@ function viewToday() {
     <div class="ringwrap"><div class="ring" data-ring>${ringSVG(d)}<div class="mid"><div class="big">${r0(s.k)}</div><div class="muted small">${t('of', targetFor(d))}</div><div class="muted small" style="opacity:.6;margin-top:4px">${t('tapadd')}</div></div></div></div>
     <div class="center bold ${left >= 0 ? 'brand' : 'amber'}" style="margin:10px 0">${left >= 0 ? t('left', left) : t('over', -left)}</div>
     <div class="tiles">${MEALS.slice(0, 4).map(m => tile(m)).join('')}${tile('Altres', true)}</div>
-    <button class="btn" id="quickBtn" style="width:100%;margin:10px 0 4px">⚡ ${t('quick')}</button>
     ${macroBar(t('protein'), s.p, goalFor(d).protein)}${macroBar(t('carbs'), s.c, goalFor(d).carbs)}${macroBar(t('fat'), s.f, goalFor(d).fat)}
-    ${S.supps.length ? `<h2 style="margin-left:0">${t('supps')}</h2><div class="chips" style="flex-wrap:wrap">${S.supps.map(x => { const taken = (S.suppLog[d] || []).includes(x.id), late = !taken && x.time && x.time <= new Date().toTimeString().slice(0, 5); return `<button class="chip ${taken ? 'on' : ''}" data-supp="${x.id}" style="${late ? 'border:1.5px solid var(--amber);color:var(--amber)' : ''}">${taken ? '✓ ' : late ? '⏰ ' : ''}${esc(x.name)}${x.time ? ' · ' + x.time : ''}</button>`; }).join('')}</div>` : ''}
+    ${S.supps.length ? `<h2 style="margin-left:0">${t('supps')}</h2><div class="chips" style="flex-wrap:wrap">${S.supps.map(x => { const taken = (S.suppLog[d] || []).includes(x.id), late = !taken && x.time && x.time <= new Date().toTimeString().slice(0, 5); return `<button class="chip ${taken ? 'on' : ''}" data-supp="${x.id}" style="${late ? 'border:1.5px solid var(--amber);color:var(--amber)' : ''}">${taken ? '✓ ' : late ? '⏰ ' : ''}${esc(x.name)}${x.dose ? ' · ' + esc(x.dose) : ''}${x.time ? ' · ' + x.time : ''}</button>`; }).join('')}</div>` : ''}
     ${plannedOn(d).length ? `<h2 style="margin-left:0">${t('plannedtoday')}</h2>${plannedOn(d).map(p => plannedRow(p)).join('')}` : ''}
     ${S.showWater ? `<div class="row" style="border:0;margin-top:6px"><span style="font-size:22px">💧</span><div class="grow"><div style="display:flex;justify-content:space-between"><span>${t('water')}</span><span class="muted">${liters(w)} / ${liters(wg)} L</span></div><div class="bar"><i style="width:${Math.min(w / wg, 1) * 100}%;background:#73a3ff"></i></div></div><button class="btn" data-water="-250">−</button><button class="btn" data-water="250">+</button></div>` : ''}
   </div>${trainToday(d)}${new Date().getDay() === 0 ? `<h2>${t('weeksumsun')}</h2>${weekSummaryHTML()}` : ''}`;
@@ -867,7 +872,7 @@ function addTrainingFlow(day, after) {
   actionSheet(t('addtrain'), [
     { label: '📋 ' + t('templ'), run: () => setTimeout(() => actionSheet(t('templ'), RT_TEMPL.map(tp => ({ label: tp.n, run: () => { const r = makeTemplRoutine(tp); planAddRoutine(day, r.id); fin(); } }))), 250) },
     { label: '🗂️ ' + t('savedroutines'), run: () => setTimeout(() => S.routines.length ? savedWorkoutsSheet(r => { planAddRoutine(day, r.id); fin(); }) : toast(t('noroutines')), 250) },
-    { label: '⚡ ' + t('trainfree2b'), run: () => setTimeout(() => askText(t('trainfree'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('trainfree'), items: [], cat: '' }; S.routines.push(r); planAddRoutine(day, r.id); render(); if (after) after(); routineSheet(r.id); }), 250) },
+    { label: '✏️ ' + t('trainfree2b'), run: () => setTimeout(() => askText(t('trainfree'), t('addname'), '', n => { const r = { id: 'rt' + uid(), name: n.trim() || t('trainfree'), items: [], cat: '' }; S.routines.push(r); planAddRoutine(day, r.id); render(); if (after) after(); routineSheet(r.id); }), 250) },
     { label: '🏃 ' + t('otheract'), run: () => setTimeout(() => workoutSheet({ plan: true, onSave: act => { planAddActivity(day, act); fin(); } }), 250) }
   ]);
 }
@@ -891,10 +896,13 @@ function trainToday0(d) {
   if (!cards) return `<h2>${t('trainday')}</h2><div class="card">${S.draft ? `<div class="bold" style="font-size:18px">${esc(S.draft.name)}</div><p></p><button class="btn primary" id="trainPick">${t('traincont')}</button>` : `<p class="muted small" style="margin:0 0 10px">${t('trainfree2')}</p><button class="btn primary" id="addTrain">＋ ${t('addtrain')}</button><p></p><button class="row" id="freeW" style="width:100%;border:0"><span class="grow brand center">${t('trainfree')}</span></button>`}</div>`;
   return `<h2>${t('traintoday')}</h2>${cards}<button class="btn" id="addTrain" style="width:100%;margin-bottom:10px">＋ ${t('addtrain')}</button>`;
 }
+const recipeByTitle = ti => (S.recipes.concat(RECIPES).find(r => r.name === ti) || {}).id;
 function plannedRow(p) {
-  return `<div class="row"><div class="grow">${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
+  const rc = p.recipe && (p.rid || recipeByTitle(p.title));
+  return `<div class="row"><div class="grow" ${rc ? `data-prec="${rc.id || rc}" style="cursor:pointer"` : ''}>${rc ? '📖 ' : ''}${esc(p.title)}<div class="muted small">${t(p.type)} · ${r0(p.kcal)} kcal${rc ? ' · ' + t('tapview') : ''}</div></div><button class="btn small" data-eat="${p.id}">${t('markeaten')}</button><button class="red" data-unplan="${p.id}" style="font-size:22px">✕</button></div>`;
 }
 function bindPlanned(root) {
+  root.querySelectorAll('[data-prec]').forEach(el => el.onclick = () => { const r = S.recipes.concat(RECIPES).find(x => x.id === el.dataset.prec); if (r) recipeSheet(r); });
   root.querySelectorAll('[data-eat]').forEach(b => b.onclick = () => mutate(null, () => markEaten(S.planned.find(x => x.id === b.dataset.eat))));
   root.querySelectorAll('[data-unplan]').forEach(b => b.onclick = () => mutate(null, () => { S.planned = S.planned.filter(x => x.id !== b.dataset.unplan); }));
 }
@@ -937,7 +945,6 @@ function bindToday() {
   const at = app.querySelector('#addTrain'); if (at) at.onclick = () => addTrainingFlow(d);
   const bu = app.querySelector('[data-burned]'); if (bu) bu.onclick = () => burnedSheet(d);
   const ea = app.querySelector('[data-exadd]'); if (ea) ea.onclick = () => workoutSheet();
-  const qb = app.querySelector('#quickBtn'); if (qb) qb.onclick = () => quickFlow(d, null);
   const fw = app.querySelector('#freeW'); if (fw) fw.onclick = () => startSession(null);
   const dd = app.querySelector('#draftDel'); if (dd) dd.onclick = () => { if (!confirm(t('discardask'))) return; S.draft = null; save(); render(); };
   const dg = app.querySelector('#draftGo'); if (dg) dg.onclick = () => sessionSheet();
@@ -1161,7 +1168,7 @@ function viewExercise() {
     <h2>${t('exweek')}</h2><div class="card">${list.length ? list.map(w => `<div class="row"><div class="grow">${esc(w.name) || t('wp_t' + w.type)}<div class="muted small">${w.min} min · ${t('wp_i' + w.int)} · ${parseDay(w.day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric' })}</div></div><div class="muted">${r0(w.kcal)} kcal</div><button class="red" data-exdel="${w.id}">✕</button></div>`).join('') : `<p class="muted center">${t('exnone')}</p>`}</div>
     <div class="card"><div class="row"><div class="grow">${t('exaddburned')}<div class="muted small">${t('exaddburnedd')}</div></div><input type="checkbox" id="ab" ${S.addBurned ? 'checked' : ''} style="width:26px;height:26px"></div></div>`;
 }
-const rtRow = (r, grip) => `<div class="row" data-routine="${r.id}" data-sid="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${(S.rtCats || []).find(c => c.id === r.cat) ? esc((S.rtCats.find(c => c.id === r.cat)).name) + ' · ' : ''}${r.items.length} ${t('exercises')}</div></div>${grip ? `<button class="muted" data-rfav="${r.id}" style="font-size:22px;padding:4px 8px">${r.fav ? '★' : '☆'}</button>` : ''}<span class="muted">›</span></div>`;
+const rtRow = (r, grip) => `<div class="row" data-routine="${r.id}" data-sid="${r.id}" style="cursor:pointer"><div class="thumb">🏋️</div><div class="grow">${esc(r.name)}<div class="muted small">${(S.rtCats || []).find(c => c.id === r.cat) ? esc((S.rtCats.find(c => c.id === r.cat)).name) + ' · ' : ''}${r.items.length} ${t('exercises')}</div></div>${grip ? `<button class="muted" data-rfav="${r.id}" style="font-size:22px;padding:4px 8px">${r.fav ? '★' : '☆'}</button>` : ''}</div>`;
 function bindExercise() {
   const q = x => app.querySelector(x);
   q('#ab').onchange = e => { S.addBurned = e.target.checked; save(); };
@@ -1640,7 +1647,7 @@ function calendarView(host) {
     host.innerHTML = `<div class="card" id="strip" style="padding:40px 6px 18px;position:relative"><div class="bold center" id="wkmonth" style="position:absolute;left:50px;right:80px;top:10px;font-size:17px"></div><button id="calprev" class="brand" aria-label="prev" style="position:absolute;left:8px;top:6px;font-size:24px;padding:2px 10px">‹</button><button id="calnext" class="brand" aria-label="next" style="position:absolute;right:46px;top:6px;font-size:24px;padding:2px 10px">›</button><button id="calinfo" class="brand" aria-label="info" style="position:absolute;right:12px;top:6px;font-size:22px;padding:4px 8px">ⓘ</button>
       <div id="wk" class="wkscroll">${days.map(k => `<div class="wkcol"><div class="dow">${esc(parseDay(k).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2))}</div>${dayCell(k)}</div>`).join('')}</div>
       <div class="center" style="margin-top:10px;height:24px"><button id="caltoday" class="brand bold" style="font-size:15px;visibility:hidden">${t('todayd')}</button></div></div>`;
-    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v82</p>`); };
+    host.querySelector('#calinfo').onclick = e => { e.stopPropagation(); openSheet('ⓘ', `<div class="card">${[['#66cc85', t('lg_ok')], ['#ff6b6b', t('lg_over')], ['#ffb84d', t('lg_under')], ['#c294fa', t('lg_exc')], ['var(--accent)', t('lg_today')]].map(([c, l]) => `<div class="row"><span style="width:22px;height:22px;border-radius:50%;border:4px solid ${c};flex:none"></span><div class="grow">${l}</div></div>`).join('')}</div><p class="muted small center">${t('openmonth')}</p><p class="muted small center">Kcalma v83</p>`); };
     const wk = host.querySelector('#wk'), colW = () => wk.firstElementChild.getBoundingClientRect().width;
     const monthName = k => parseDay(k).toLocaleDateString(locale(), { month: 'long' }).replace(/^./, c => c.toUpperCase());
     let raf = 0, visStart = RANGE;
@@ -1673,7 +1680,7 @@ function daySheet(day) {
         ${ov ? `<button class="row" style="width:100%" id="dgreset"><span class="grow brand">${t('reset')}</span></button>` : ''}</div>
       <div class="card"><div class="row" style="border:0"><div class="grow">${t('exception')}<div class="muted small">${t('exceptionhint')}</div></div><input type="checkbox" id="exon" ${S.exceptions[day] !== undefined ? 'checked' : ''} style="width:26px;height:26px"></div>${S.exceptions[day] !== undefined ? `<input type="text" id="exnote" autocomplete="off" placeholder="${t('exnote')}" value="${esc(S.exceptions[day])}" style="margin-top:8px">` : ''}</div>
       <h2>${t('eaten')}</h2><div class="card">${list.map(m => `<div class="row"><button class="grow" data-edit="${m.type}" style="text-align:left">${esc(m.title)}<div class="muted small">${t(m.type)}</div></button><div class="bold">${r0(m.kcal)} kcal</div><button class="red" data-del="${m.id}">✕</button></div>`).join('') || `<p class="muted center">${t('noeaten')}</p>`}
-      ${fut ? '' : `<button class="row" style="width:100%" data-a="food"><span class="thumb">＋</span><span class="grow">${t('addfood')}</span></button><button class="row" style="width:100%" data-a="quick"><span class="thumb">⚡</span><span class="grow">${t('quick')}</span></button>`}
+      ${fut ? '' : `<button class="row" style="width:100%" data-a="food"><span class="thumb">＋</span><span class="grow">${t('addfood')}</span></button><button class="row" style="width:100%" data-a="quick"><span class="thumb">✏️</span><span class="grow">${t('quick')}</span></button>`}
       ${list.length ? `<button class="row" style="width:100%" data-a="delday"><span class="thumb">🗑️</span><span class="grow red">${t('delday')}</span></button>` : ''}
       ${!fut && day !== today() && list.length ? `<button class="row" style="width:100%" data-a="copy"><span class="thumb">⧉</span><span class="grow">${t('copytoday')}</span></button>` : ''}</div>
       <h2>${t('trainday')}</h2><div class="card">${planOf(day).map((e, i) => planRowHTML(e, i)).join('')}<button class="row" style="width:100%" data-addtrain><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('addtrain')}</span></button></div>
@@ -1746,6 +1753,8 @@ function chartSVG() {
   if (!ws.length) s += `<text x="${W / 2}" y="${H / 2}" class="gt" font-size="13" text-anchor="middle">${esc(t('noweights'))}</text>`;
   return s + '</svg>';
 }
+const SUPP_DOSE = { 'creatina': '5 g', 'proteina': '30 g', 'whey': '30 g', 'vitamina d': '1000 UI', 'omega': '1-2 càpsules', 'magnesi': '300 mg', 'multivitaminic': '1 comprimit', 'cafeina': '200 mg', 'bcaa': '5-10 g', 'colagen': '10 g', 'zinc': '15 mg', 'ferro': '14 mg', 'vitamina c': '500 mg', 'vitamina b12': '250 mcg', 'melatonina': '1 mg' };
+const suppDose = n => { const k = norm(n); const m = Object.keys(SUPP_DOSE).find(x => k.includes(x)); return m ? SUPP_DOSE[m] : ''; };
 function weekSummaryHTML() {
   const from = addDays(today(), -6), days = [...Array(7)].map((_, i) => addDays(from, i));
   const logged = days.filter(d => sums(d).k > 0), n = logged.length;
@@ -1858,7 +1867,7 @@ function settingsSheet() {
     <div class="card"><button class="row" id="nmb" style="width:100%"><span class="grow">${t('nameq')}</span><span class="muted">${esc(S.name) || t('noname')}</span><span class="muted">›</span></button>
       <select id="lg">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${S.lang === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <div class="row" style="border:0;margin-top:6px"><div class="grow">${t('showwater')}</div><input type="checkbox" id="wt" ${S.showWater ? 'checked' : ''} style="width:26px;height:26px"></div></div>
-    <h2>${t('supps')}</h2><div class="card">${S.supps.map(x => `<div class="row"><div class="grow">${esc(x.name)}</div><button class="muted" data-st2="${x.id}" style="font-size:15px;padding:4px 8px">${x.time ? '🕐 ' + x.time : '🕐 +'}</button><button class="red" data-sd="${x.id}" style="font-size:22px">✕</button></div>`).join('')}<button class="row" style="width:100%" id="sadd"><span class="thumb">＋</span><span class="grow">${t('addsupp')}</span></button></div>
+    <h2>${t('supps')}</h2><div class="card">${S.supps.map(x => `<div class="row"><div class="grow">${esc(x.name)}<div class="muted small"><button data-sdose="${x.id}" class="brand" style="font-size:14px;padding:0">${x.dose ? esc(x.dose) : '+ ' + t('suppdose')}</button></div></div><button class="muted" data-st2="${x.id}" style="font-size:15px;padding:4px 8px">${x.time ? '🕐 ' + x.time : '🕐 +'}</button><button class="red" data-sd="${x.id}" style="font-size:22px">✕</button></div>`).join('')}<button class="row" style="width:100%" id="sadd"><span class="thumb">＋</span><span class="grow">${t('addsupp')}</span></button></div>
     <h2>${t('backup')}</h2><div class="card"><button class="row" style="width:100%" id="ex"><span class="grow">${t('export')}</span></button><label class="row" style="width:100%;cursor:pointer"><span class="grow">${t('import')}</span><input type="file" id="im" accept=".json,application/json" style="display:none"></label></div>
     <h2>${t('csvt')}</h2><div class="card"><button class="row" style="width:100%" id="c1"><span class="grow">${t('csvmeals')}</span></button><button class="row" style="width:100%" id="c2"><span class="grow">${t('csvweights')}</span></button></div>
     <h2>${t('legal')}</h2><div class="card small"><p>${t('legalmed')}</p><p>${t('legalpriv')}</p></div>
@@ -1874,7 +1883,8 @@ function settingsSheet() {
   b.querySelector('#ex').onclick = () => exportBackup();
   b.querySelectorAll('[data-sd]').forEach(x => x.onclick = () => { S.supps = S.supps.filter(y => y.id !== x.dataset.sd); save(); sh.close(); settingsSheet(); });
   b.querySelectorAll('[data-st2]').forEach(x => x.onclick = () => { const su = S.supps.find(y => y.id === x.dataset.st2); askText(t('supptime'), 'HH:MM', su.time || '', v => { v = v.trim(); if (!v) delete su.time; else if (/^\d{1,2}:\d{2}$/.test(v)) su.time = v.padStart(5, '0'); save(); sh.close(); settingsSheet(); }); });
-  b.querySelector('#sadd').onclick = () => { const add = n => { if (n && n.trim()) { S.supps.push({ id: 'su' + uid(), name: n.trim() }); save(); sh.close(); settingsSheet(); } };
+  b.querySelectorAll('[data-sdose]').forEach(x => x.onclick = () => { const su = S.supps.find(y => y.id === x.dataset.sdose); askText(t('suppdose'), t('suppdoseph'), su.dose || suppDose(su.name), v => { su.dose = v.trim(); save(); sh.close(); settingsSheet(); }); });
+  b.querySelector('#sadd').onclick = () => { const add = n => { if (n && n.trim()) { setTimeout(() => askText(t('suppdose'), t('suppdoseph'), suppDose(n), d => { S.supps.push({ id: 'su' + uid(), name: n.trim(), dose: d.trim() }); save(); sh.close(); settingsSheet(); }), 250); } };
     actionSheet(t('addsupp'), ['Creatina', 'Proteïna', 'Vitamina D', 'Omega-3', 'Magnesi', 'Multivitamínic'].map(n => ({ label: n, run: () => add(n) })).concat([{ label: t('suppother'), run: () => askText(t('addsupp'), t('suppname'), '', n => add(n)) }])); };
   b.querySelector('#im').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
