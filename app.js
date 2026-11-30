@@ -11,6 +11,7 @@ const I = {
   allpantry: ['Tot al teu rebost', 'All in your pantry', 'Todo en tu despensa'], somepantry: ['%s % al rebost (✗ = et falta)', '%s % in pantry (✗ = missing)', '%s % en la despensa (✗ = te falta)'],
   dupday: ['Duplica el dia a…', 'Duplicate day to…', 'Duplicar el día a…'], dupweek: ['Duplica la setmana a…', 'Duplicate week to…', 'Duplicar la semana a…'], dupgo: ['Duplica', 'Duplicate', 'Duplicar'],
   duphint: ['Copia el menjar, el menjar planificat i els entrenaments d’aquest dia. Si la data és futura, el menjar queda planificat.', 'Copies meals, planned meals and workouts of this day. If the date is in the future, meals are planned.', 'Copia la comida, la comida planificada y los entrenamientos de este día. Si la fecha es futura, la comida queda planificada.'], dupweekh: ['Tria qualsevol dia de la setmana de destí: es copien els 7 dies (menjar i entrenaments).', 'Pick any day of the target week: all 7 days are copied (meals and workouts).', 'Elige cualquier día de la semana de destino: se copian los 7 días (comida y entrenamientos).'],
+  withpantry: ['Amb el que tens al rebost', 'With what you have in your pantry', 'Con lo que tienes en la despensa'], buysome: ['Si compres alguna cosa', 'If you buy a few things', 'Si compras algo'], nopantryrec: ['Cap recepta es pot fer del tot només amb el rebost per a aquest àpat.', 'No recipe can be made entirely from your pantry for this meal.', 'Ninguna receta se puede hacer del todo solo con la despensa para esta comida.'], missingf: ['Et falta: %s', 'Missing: %s', 'Te falta: %s'],
   leftlbl: ['kcal que queden', 'kcal left', 'kcal que quedan'], overlbl: ['kcal de més', 'kcal over', 'kcal de más'], eatenof: ['Has menjat %s de %s kcal', 'Eaten %s of %s kcal', 'Has comido %s de %s kcal'],
   left: ['Et queden %s kcal per menjar', '%s kcal left to eat', 'Te quedan %s kcal por comer'],
   over: ["T'has passat %s kcal", '%s kcal over', 'Te has pasado %s kcal'],
@@ -371,13 +372,36 @@ function comboFor(tpl, budget) {
   const sum = items.reduce((a, x) => ({ k: a.k + x.f.kcal * x.g / 100, p: a.p + x.f.protein * x.g / 100, c: a.c + x.f.carbs * x.g / 100, f: a.f + x.f.fat * x.g / 100 }), { k: 0, p: 0, c: 0, f: 0 });
   return { name: tpl[0], items, kcal: sum.k, p: sum.p, c: sum.c, fat: sum.f };
 }
-let SUGOFF = 0;
 // proposta ordenada per com d'equilibrada és respecte a la teva proporció de proteïna objectiu
-const coverage = c => c.items.length ? c.items.filter(x => pantryG(x.f.id) >= x.g * .5).length / c.items.length : 0;
+const MEALTAG = { Esmorzar: 'esmorzar', Dinar: 'dinar', Berenar: 'berenar', Sopar: 'sopar' };
+function mealPool(m) {
+  const fromRec = S.recipes.concat(RECIPES).filter(r => (r.c || []).includes(MEALTAG[m]) && r.items && r.items.length).map(r => ({ name: r.name, base: r.items.map(i => ({ f: foodById(i.f), g: i.g })).filter(x => x.f) }));
+  const fromCombos = COMBOS[m].map(tpl => ({ name: tpl[0], base: tpl[1].map(([n, g]) => { const f = findFood({ food: n }); return f ? { f, g } : null; }).filter(Boolean) }));
+  const seen = new Set(); return fromRec.concat(fromCombos).filter(p => p.base.length && !seen.has(p.name.toLowerCase()) && seen.add(p.name.toLowerCase()));
+}
+function buildCombo(p, k) {
+  const items = p.base.map(x => ({ f: x.f, g: Math.max(5, Math.round(x.g * k / 5) * 5) }));
+  const sum = items.reduce((a, x) => ({ k: a.k + x.f.kcal * x.g / 100, p: a.p + x.f.protein * x.g / 100, c: a.c + x.f.carbs * x.g / 100, f: a.f + x.f.fat * x.g / 100 }), { k: 0, p: 0, c: 0, f: 0 });
+  return { name: p.name, items, kcal: sum.k, p: sum.p, c: sum.c, fat: sum.f };
+}
+let SUGOFF = 0;
+// retorna {have: receptes que es poden fer amb el rebost, miss: les que et falten aliments}
 function suggestions(m, budget, goals) {
   const share = goals.protein * 4 / Math.max(goals.kcal, 1), usePan = S.pantry.length > 0;
-  const all = COMBOS[m].map(x => { const c = comboFor(x, budget); c.cov = usePan ? coverage(c) : 0; return c; }).sort((a, b) => (Math.round(b.cov * 4) - Math.round(a.cov * 4)) || (Math.abs(a.p * 4 / Math.max(a.kcal, 1) - share) - Math.abs(b.p * 4 / Math.max(b.kcal, 1) - share)));
-  return [0, 1, 2].map(i => all[(i + SUGOFF) % all.length]).filter((x, i, a) => a.indexOf(x) === i);
+  const have = [], miss = [];
+  mealPool(m).forEach(p => {
+    const bk = p.base.reduce((a, x) => a + x.f.kcal * x.g / 100, 0) || 1, kb = Math.min(Math.max(budget / bk, .45), 2.4);
+    const key = p.base.filter(x => x.g > 15);
+    let k = kb, full = false;
+    if (usePan && key.length) { const kmax = Math.min(...key.map(x => pantryG(x.f.id) / x.g)); if (kmax >= .5) { full = true; k = Math.min(kb, kmax); } }
+    const c = buildCombo(p, k);
+    c.have = c.items.map(x => pantryG(x.f.id) >= x.g * .9);
+    c.cov = key.length ? key.filter(x => pantryG(x.f.id) >= x.g * .5).length / key.length : 0;
+    c.score = Math.abs(c.p * 4 / Math.max(c.kcal, 1) - share) + Math.abs(c.kcal - budget) / Math.max(budget, 1) * .6;
+    (full ? have : miss).push(c);
+  });
+  const pick = (arr, sorter) => { arr.sort(sorter); const out = []; for (let i = 0; i < Math.min(3, arr.length); i++) out.push(arr[(i + SUGOFF * 3) % arr.length]); return out.filter((x, i, a) => a.indexOf(x) === i); };
+  return { have: pick(have, (a, b) => a.score - b.score), miss: pick(miss, (a, b) => (usePan ? Math.round(b.cov * 4) - Math.round(a.cov * 4) : 0) || (a.score - b.score)) };
 }
 function mealPlanSheet() {
   const sh = openSheet(t('whatmeal'), '', { tall: true, onClose: render });
@@ -388,12 +412,13 @@ function mealPlanSheet() {
     const goals = goalFor(d), mg = S.margin || 100;
     sh.body.innerHTML = `<div class="card center"><div class="muted small">${t('remainingtoday')}</div><div class="big" style="font-size:38px;font-weight:800">${r0(remaining)} <span style="font-size:18px">kcal</span></div><div class="muted small">${t('margintxt', r0(target - mg), r0(target + mg))}</div></div>
       <div class="lbl">${t('whichmeals')}</div><div class="card">${['Esmorzar', 'Dinar', 'Berenar', 'Sopar'].map(m => `<label class="row" style="border:0"><span class="grow">${t(m)}${eatenType(d, m) > 0 ? ` <span class="muted small">· ${t('alreadyate')} (${r0(eatenType(d, m))} kcal)</span>` : ''}</span><input type="checkbox" data-mo="${m}" ${on[m] ? 'checked' : ''} style="width:26px;height:26px"></label>`).join('')}</div>
-      ${pending.length ? pending.map(m => { const b = remaining * MEAL_W[m] / W; const picks = suggestions(m, b, goals);
-        return `<h2>${t(m)} · ~${r0(b)} kcal <span class="muted small" style="text-transform:none">(${r0(b - mg / 3)}–${r0(b + mg / 3)})</span></h2>${picks.map((p, i) => `<div class="card"><div class="bold">${esc(p.name)}</div><div class="muted small">${p.items.map(x => `${S.pantry.length ? (pantryG(x.f.id) >= x.g * .5 ? '✓ ' : '✗ ') : ''}${esc(fname(x.f))} ${x.g} g`).join(' · ')}</div>${S.pantry.length ? `<div class="small ${p.cov >= .99 ? 'brand' : 'muted'}">🧊 ${p.cov >= .99 ? t('allpantry') : t('somepantry', Math.round(p.cov * 100))}</div>` : ''}<div class="stats" style="margin:8px 0"><div>${r0(p.kcal)}<span>kcal</span></div><div>${r0(p.p)} g<span>${t('protein')}</span></div><div>${r0(p.c)} g<span>${t('carbs')}</span></div><div>${r0(p.fat)} g<span>${t('fat')}</span></div></div><div style="display:flex;gap:8px"><button class="btn primary small" data-sadd="${m}.${i}" style="flex:1">＋ ${t('addmine')}</button></div></div>`).join('')}`; }).join('') + `<button class="btn" id="sugmore" style="width:100%;margin-top:6px">↻ ${t('othersug')}</button>` : `<p class="muted center">${t('nopending')}</p>`}
+      ${pending.length ? pending.map(m => { const b = remaining * MEAL_W[m] / W; const sg = suggestions(m, b, goals), usePan = S.pantry.length > 0;
+        const card = (p, sec, i) => { const miss = p.items.filter((x, j) => usePan && !p.have[j]); return `<div class="card"><div class="bold">${esc(p.name)}</div><div class="muted small">${p.items.map((x, j) => `${usePan ? (p.have[j] ? '✓ ' : '✗ ') : ''}${esc(fname(x.f))} ${x.g} g`).join(' · ')}</div>${miss.length ? `<div class="small amber">${t('missingf', miss.map(x => fname(x.f)).join(', '))}</div>` : ''}<div class="stats" style="margin:8px 0"><div>${r0(p.kcal)}<span>kcal</span></div><div>${r0(p.p)} g<span>${t('protein')}</span></div><div>${r0(p.c)} g<span>${t('carbs')}</span></div><div>${r0(p.fat)} g<span>${t('fat')}</span></div></div><div style="display:flex;gap:8px"><button class="btn primary small" data-sadd="${m}.${sec}.${i}" style="flex:1">＋ ${t('addmine')}</button></div></div>`; };
+        return `<h2>${t(m)} · ~${r0(b)} kcal <span class="muted small" style="text-transform:none">(${r0(b - mg / 3)}–${r0(b + mg / 3)})</span></h2>${usePan ? `<div class="lbl">🧊 ${t('withpantry')}</div>${sg.have.length ? sg.have.map((p, i) => card(p, 'h', i)).join('') : `<p class="muted small">${t('nopantryrec')}</p>`}<div class="lbl">🛒 ${t('buysome')}</div>` : ''}${sg.miss.map((p, i) => card(p, 'x', i)).join('')}`; }).join('') + `<button class="btn" id="sugmore" style="width:100%;margin-top:6px">↻ ${t('othersug')}</button>` : `<p class="muted center">${t('nopending')}</p>`}
       <p class="muted small center">${t('sugnote')}</p>`;
     sh.body.querySelectorAll('[data-mo]').forEach(c => c.onchange = () => { on[c.dataset.mo] = c.checked; save(); draw(); });
     const mo = sh.body.querySelector('#sugmore'); if (mo) mo.onclick = () => { SUGOFF++; draw(); };
-    sh.body.querySelectorAll('[data-sadd]').forEach(b => b.onclick = () => { const [m, i] = b.dataset.sadd.split('.'), bud = remaining * MEAL_W[m] / W, p = suggestions(m, bud, goals)[+i]; const e = fromItems(p.items.map(x => mkItem(x.f, x.g)), { day: d, type: m, title: p.name, recipe: false }); addMealEntry(e); consumePantry(e.items); save(); toast('✓ ' + t('saved')); draw(); render(); });
+    sh.body.querySelectorAll('[data-sadd]').forEach(b => b.onclick = () => { const [m, sec, i] = b.dataset.sadd.split('.'), bud = remaining * MEAL_W[m] / W, sg = suggestions(m, bud, goals), p = (sec === 'h' ? sg.have : sg.miss)[+i]; const e = fromItems(p.items.map(x => mkItem(x.f, x.g)), { day: d, type: m, title: p.name, recipe: false }); addMealEntry(e); consumePantry(e.items); save(); toast('✓ ' + t('saved')); draw(); render(); });
   };
   sh.refresh = draw; draw();
 }
