@@ -8,6 +8,10 @@ const I = {
   Esmorzar: ['Esmorzar', 'Breakfast', 'Desayuno'], Dinar: ['Dinar', 'Lunch', 'Comida'], Berenar: ['Berenar', 'Snack', 'Merienda'],
   Sopar: ['Sopar', 'Dinner', 'Cena'], Altres: ['Altres', 'Other', 'Otros'],
   of: ['de %s kcal', 'of %s kcal', 'de %s kcal'], tapadd: ['Toca per afegir', 'Tap to add', 'Toca para añadir'],
+  allpantry: ['Tot al teu rebost', 'All in your pantry', 'Todo en tu despensa'], somepantry: ['%s % al rebost (✗ = et falta)', '%s % in pantry (✗ = missing)', '%s % en la despensa (✗ = te falta)'],
+  dupday: ['Duplica el dia a…', 'Duplicate day to…', 'Duplicar el día a…'], dupweek: ['Duplica la setmana a…', 'Duplicate week to…', 'Duplicar la semana a…'], dupgo: ['Duplica', 'Duplicate', 'Duplicar'],
+  duphint: ['Copia el menjar, el menjar planificat i els entrenaments d’aquest dia. Si la data és futura, el menjar queda planificat.', 'Copies meals, planned meals and workouts of this day. If the date is in the future, meals are planned.', 'Copia la comida, la comida planificada y los entrenamientos de este día. Si la fecha es futura, la comida queda planificada.'], dupweekh: ['Tria qualsevol dia de la setmana de destí: es copien els 7 dies (menjar i entrenaments).', 'Pick any day of the target week: all 7 days are copied (meals and workouts).', 'Elige cualquier día de la semana de destino: se copian los 7 días (comida y entrenamientos).'],
+  leftlbl: ['kcal que queden', 'kcal left', 'kcal que quedan'], overlbl: ['kcal de més', 'kcal over', 'kcal de más'], eatenof: ['Has menjat %s de %s kcal', 'Eaten %s of %s kcal', 'Has comido %s de %s kcal'],
   left: ['Et queden %s kcal per menjar', '%s kcal left to eat', 'Te quedan %s kcal por comer'],
   over: ["T'has passat %s kcal", '%s kcal over', 'Te has pasado %s kcal'],
   hello: ['Hola, %s', 'Hi, %s', 'Hola, %s'],
@@ -167,7 +171,7 @@ const I = {
   compare: ['Compara', 'Compare', 'Compara'], pickpair: ['Tria’n dues per comparar', 'Pick two to compare', 'Elige dos para comparar'], addpp: ['Afegeix una foto', 'Add a photo', 'Añade una foto'],
   offsec: ['Productes de supermercat', 'Supermarket products', 'Productos de supermercado'], offsearch: ['Cerca “%s” a Open Food Facts', 'Search “%s” on Open Food Facts', 'Busca “%s” en Open Food Facts'],
   offfail: ["No s'ha pogut consultar. Comprova la connexió.", 'Could not connect. Check your connection.', 'No se pudo consultar. Comprueba la conexión.'], searching: ['Cercant…', 'Searching…', 'Buscando…'],
-  scan: ['Escaneja un codi de barres', 'Scan a barcode', 'Escanea un código de barras'], barcodeph: ['O escriu el codi de barres', 'Or type the barcode', 'O escribe el código de barras'],
+  scan: ['Codi de barres', 'Barcode', 'Código de barras'], barcodehint: ['Escriu el número que hi ha sota les barres.', 'Type the number printed under the bars.', 'Escribe el número que hay bajo las barras.'], barcodeph: ['O escriu el codi de barres', 'Or type the barcode', 'O escribe el código de barras'],
   lookup: ['Cerca', 'Search', 'Buscar'], notfound: ['Producte no trobat.', 'Product not found.', 'Producto no encontrado.'], nocam: ['No es pot obrir la càmera. Escriu el codi a mà.', 'Cannot open the camera. Type the code.', 'No se puede abrir la cámara. Escribe el código.'],
   favmeals: ['Àpats guardats', 'Saved meals', 'Comidas guardadas'], savemealhab: ["Desa l'àpat com a habitual", 'Save this meal as a habit', 'Guardar la comida como habitual'], favname: ['Nom (per exemple: el meu esmorzar)', 'Name (e.g. my breakfast)', 'Nombre (p. ej. mi desayuno)'],
   servingsn: ['Racions', 'Servings', 'Raciones'], perserv: ['kcal per ració', 'kcal per serving', 'kcal por ración'], recnote: ['Les receptes són per a 1 ració. Canvia les racions per veure quantitat i afegir-ho a la compra.', 'Recipes are for 1 serving. Change servings to see quantities and add them to your shopping list.', 'Las recetas son para 1 ración. Cambia las raciones para ver las cantidades y añadirlas a la compra.'],
@@ -369,9 +373,10 @@ function comboFor(tpl, budget) {
 }
 let SUGOFF = 0;
 // proposta ordenada per com d'equilibrada és respecte a la teva proporció de proteïna objectiu
+const coverage = c => c.items.length ? c.items.filter(x => pantryG(x.f.id) >= x.g * .5).length / c.items.length : 0;
 function suggestions(m, budget, goals) {
-  const share = goals.protein * 4 / Math.max(goals.kcal, 1);
-  const all = COMBOS[m].map(x => comboFor(x, budget)).sort((a, b) => Math.abs(a.p * 4 / Math.max(a.kcal, 1) - share) - Math.abs(b.p * 4 / Math.max(b.kcal, 1) - share));
+  const share = goals.protein * 4 / Math.max(goals.kcal, 1), usePan = S.pantry.length > 0;
+  const all = COMBOS[m].map(x => { const c = comboFor(x, budget); c.cov = usePan ? coverage(c) : 0; return c; }).sort((a, b) => (Math.round(b.cov * 4) - Math.round(a.cov * 4)) || (Math.abs(a.p * 4 / Math.max(a.kcal, 1) - share) - Math.abs(b.p * 4 / Math.max(b.kcal, 1) - share)));
   return [0, 1, 2].map(i => all[(i + SUGOFF) % all.length]).filter((x, i, a) => a.indexOf(x) === i);
 }
 function mealPlanSheet() {
@@ -384,7 +389,7 @@ function mealPlanSheet() {
     sh.body.innerHTML = `<div class="card center"><div class="muted small">${t('remainingtoday')}</div><div class="big" style="font-size:38px;font-weight:800">${r0(remaining)} <span style="font-size:18px">kcal</span></div><div class="muted small">${t('margintxt', r0(target - mg), r0(target + mg))}</div></div>
       <div class="lbl">${t('whichmeals')}</div><div class="card">${['Esmorzar', 'Dinar', 'Berenar', 'Sopar'].map(m => `<label class="row" style="border:0"><span class="grow">${t(m)}${eatenType(d, m) > 0 ? ` <span class="muted small">· ${t('alreadyate')} (${r0(eatenType(d, m))} kcal)</span>` : ''}</span><input type="checkbox" data-mo="${m}" ${on[m] ? 'checked' : ''} style="width:26px;height:26px"></label>`).join('')}</div>
       ${pending.length ? pending.map(m => { const b = remaining * MEAL_W[m] / W; const picks = suggestions(m, b, goals);
-        return `<h2>${t(m)} · ~${r0(b)} kcal <span class="muted small" style="text-transform:none">(${r0(b - mg / 3)}–${r0(b + mg / 3)})</span></h2>${picks.map((p, i) => `<div class="card"><div class="bold">${esc(p.name)}</div><div class="muted small">${p.items.map(x => `${esc(fname(x.f))} ${x.g} g`).join(' · ')}</div><div class="stats" style="margin:8px 0"><div>${r0(p.kcal)}<span>kcal</span></div><div>${r0(p.p)} g<span>${t('protein')}</span></div><div>${r0(p.c)} g<span>${t('carbs')}</span></div><div>${r0(p.fat)} g<span>${t('fat')}</span></div></div><div style="display:flex;gap:8px"><button class="btn primary small" data-sadd="${m}.${i}" style="flex:1">＋ ${t('addmine')}</button></div></div>`).join('')}`; }).join('') + `<button class="btn" id="sugmore" style="width:100%;margin-top:6px">↻ ${t('othersug')}</button>` : `<p class="muted center">${t('nopending')}</p>`}
+        return `<h2>${t(m)} · ~${r0(b)} kcal <span class="muted small" style="text-transform:none">(${r0(b - mg / 3)}–${r0(b + mg / 3)})</span></h2>${picks.map((p, i) => `<div class="card"><div class="bold">${esc(p.name)}</div><div class="muted small">${p.items.map(x => `${S.pantry.length ? (pantryG(x.f.id) >= x.g * .5 ? '✓ ' : '✗ ') : ''}${esc(fname(x.f))} ${x.g} g`).join(' · ')}</div>${S.pantry.length ? `<div class="small ${p.cov >= .99 ? 'brand' : 'muted'}">🧊 ${p.cov >= .99 ? t('allpantry') : t('somepantry', Math.round(p.cov * 100))}</div>` : ''}<div class="stats" style="margin:8px 0"><div>${r0(p.kcal)}<span>kcal</span></div><div>${r0(p.p)} g<span>${t('protein')}</span></div><div>${r0(p.c)} g<span>${t('carbs')}</span></div><div>${r0(p.fat)} g<span>${t('fat')}</span></div></div><div style="display:flex;gap:8px"><button class="btn primary small" data-sadd="${m}.${i}" style="flex:1">＋ ${t('addmine')}</button></div></div>`).join('')}`; }).join('') + `<button class="btn" id="sugmore" style="width:100%;margin-top:6px">↻ ${t('othersug')}</button>` : `<p class="muted center">${t('nopending')}</p>`}
       <p class="muted small center">${t('sugnote')}</p>`;
     sh.body.querySelectorAll('[data-mo]').forEach(c => c.onchange = () => { on[c.dataset.mo] = c.checked; save(); draw(); });
     const mo = sh.body.querySelector('#sugmore'); if (mo) mo.onclick = () => { SUGOFF++; draw(); };
@@ -674,24 +679,15 @@ async function offProduct(code) {
 function keepFood(f) { if (!foodById(f.id)) { S.custom.push(f); save(); } return f; }
 function loadScript(src) { return new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.appendChild(e); }); }
 function scanSheet(onFood) {
-  let stream = null, reader = null, timer = null, done = false;
-  const stop = () => { clearInterval(timer); try { reader && reader.reset(); } catch (e) {} if (stream) stream.getTracks().forEach(x => x.stop()); stream = null; };
-  const sh = openSheet(t('scan'), `<div class="card" style="padding:8px"><video id="vid" playsinline muted autoplay style="width:100%;border-radius:12px;background:#000;min-height:200px"></video></div><p id="sm" class="muted small center"></p>
-    <div class="field"><input type="text" id="man" inputmode="numeric" autocomplete="off" placeholder="${t('barcodeph')}"><button class="btn" id="manok">${t('lookup')}</button></div>`, { tall: true, onClose: stop });
+  const sh = openSheet(t('scan'), `<p class="muted small">${t('barcodehint')}</p><div class="field"><input type="text" id="man" inputmode="numeric" autocomplete="off" placeholder="${t('barcodeph')}"><button class="btn" id="manok">${t('lookup')}</button></div><p id="sm" class="muted small center"></p>`, {});
   const msg = x => { const el = sh.body.querySelector('#sm'); if (el) el.textContent = x; };
-  const found = async code => {
-    if (done) return; done = true; stop(); msg(t('searching'));
-    try { const f = await offProduct(code); if (f) { sh.close(); onFood(keepFood(f)); } else { msg(t('notfound')); done = false; } } catch (e) { msg(t('offfail')); done = false; }
+  const go = async () => {
+    const code = sh.body.querySelector('#man').value.replace(/\D/g, ''); if (code.length < 8) { msg(t('barcodeph')); return; }
+    msg(t('searching'));
+    try { const f = await offProduct(code); if (f) { sh.close(); onFood(keepFood(f)); } else msg(t('notfound')); } catch (e) { msg(t('offfail')); }
   };
-  sh.body.querySelector('#manok').onclick = () => { const c = sh.body.querySelector('#man').value.replace(/\D/g, ''); if (c.length >= 8) found(c); };
-  (async () => {
-    try {
-      const vid = sh.body.querySelector('#vid');
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); vid.srcObject = stream; await vid.play();
-      if ('BarcodeDetector' in window) { const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); timer = setInterval(async () => { try { const r = await det.detect(vid); if (r.length) found(r[0].rawValue); } catch (e) {} }, 350); }
-      else { await loadScript('zxing.min.js'); reader = new ZXing.BrowserMultiFormatReader(); reader.decodeFromVideoElement(vid, res => { if (res) found(res.getText()); }); }
-    } catch (e) { msg(e && e.name === 'NotAllowedError' ? t('camdenied') : e && e.name === 'NotFoundError' ? t('camnone') : t('nocam')); }
-  })();
+  sh.body.querySelector('#manok').onclick = go; sh.body.querySelector('#man').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => sh.body.querySelector('#man').focus(), 150);
 }
 function customFoodSheet(done) {
   const sh = openSheet(t('custom'), `<div class="card"><input type="text" id="n" placeholder="${t('name')}" autocorrect="off" spellcheck="false">
@@ -714,7 +710,7 @@ function gramsSheet(f, o) {
     <div class="row" style="border:0"><div class="thumb" style="width:56px;height:56px;font-size:32px">${f.emoji || '🍽️'}</div><div class="grow bold">${esc(fname(f))}</div><button id="fav" style="font-size:28px" class="amber">${S.favs.includes(f.id) ? '★' : '☆'}</button></div>
     <div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="g" value="${o.defaultG || (sv ? sv[3] : 100)}"><span>g</span></div>
     <div class="grams">${[50, 100, 150, 200].map(g => `<button class="chip" data-g="${g}">${g}</button>`).join('')}</div>
-    ${sv ? `<div class="row" style="border:0;padding:4px 0"><div class="grow"><b>${t('units')}</b><div class="muted small">${t('eq', esc(sv[LI[S.lang]]), sv[3])}</div></div><div class="step"><button data-u="-1">−</button><b id="un">1</b><button data-u="1">＋</button></div></div>` : ''}
+    ${sv ? `<div class="row" style="border:0;padding:4px 0"><div class="grow"><b>${t('units')}</b><div class="muted small">${t('eq', esc(sv[LI[S.lang]]), sv[3])}</div></div><div class="step"><button data-u="-1">−</button><input type="text" id="un" inputmode="decimal" autocomplete="off" value="1" style="width:56px;text-align:center;font-weight:700"><button data-u="1">＋</button></div></div>` : ''}
     <div class="stats" id="st"></div>
     <p class="muted small">${t('perhundred', r0(f.kcal), fmt1(f.protein), fmt1(f.carbs), fmt1(f.fat))}</p>
     ${o.askMeal ? `<div class="seg" id="mseg">${MEALS.map(m => `<button data-m="${m}">${t(m)}</button>`).join('')}</div>` : ''}
@@ -725,12 +721,13 @@ function gramsSheet(f, o) {
     const x = num(g.value);
     sh.body.querySelector('#st').innerHTML = `<div>${r0(f.kcal * x / 100)}<span>kcal</span></div><div>${fmt1(f.protein * x / 100)} g<span>${t('protein')}</span></div><div>${fmt1(f.carbs * x / 100)} g<span>${t('carbs')}</span></div><div>${fmt1(f.fat * x / 100)} g<span>${t('fat')}</span></div>`;
     sh.body.querySelector('#ok').disabled = x <= 0;
-    const un = sh.body.querySelector('#un'); if (un && sv) un.textContent = fmt1(x / sv[3]);
+    const un = sh.body.querySelector('#un'); if (un && sv && document.activeElement !== un) un.value = fmt1(x / sv[3]);
   };
   const segUpd = () => sh.body.querySelectorAll('#mseg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === meal));
   g.oninput = upd; upd(); segUpd();
   sh.body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g.value = b.dataset.g; upd(); });
-  sh.body.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = Math.max(1, Math.round(num(g.value) / sv[3]) + +b.dataset.u); g.value = String(Math.round(sv[3] * u * 10) / 10); upd(); });
+  const unI = sh.body.querySelector('#un'); if (unI) unI.oninput = () => { const u = num(unI.value); if (u > 0) { g.value = String(Math.round(sv[3] * u * 10) / 10); upd(); } };
+  sh.body.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = Math.max(.5, Math.round(num(g.value) / sv[3] * 2) / 2 + +b.dataset.u); g.value = String(Math.round(sv[3] * u * 10) / 10); upd(); });
   sh.body.querySelectorAll('#mseg [data-m]').forEach(b => b.onclick = () => { meal = b.dataset.m; segUpd(); });
   sh.body.querySelector('#fav').onclick = e => { S.favs = S.favs.includes(f.id) ? S.favs.filter(x => x !== f.id) : S.favs.concat(f.id); save(); e.target.textContent = S.favs.includes(f.id) ? '★' : '☆'; };
   sh.body.querySelector('#ok').onclick = () => { const x = num(g.value); if (x > 0) { sh.close(); o.onDone(x, meal); } };
@@ -863,8 +860,8 @@ function viewToday() {
   const wg = waterGoal(), w = S.water[d] || 0;
   return `<h1>${t('today')}</h1>${S.draft ? `<div class="card" style="border:1.5px solid var(--accent)"><div class="row" style="border:0"><div class="grow"><b>🏋️ ${t('intraining')}</b><div class="muted small">${esc(S.draft.name)}</div></div><button class="btn" id="draftGo">${t('traincont')}</button><button class="red" id="draftDel" style="font-size:22px;margin-left:6px" aria-label="${t('discardw')}">✕</button></div></div>` : ''}${backupBannerHTML()}<div class="card">
     ${S.name ? `<div class="bold" style="margin-bottom:6px">${t('hello', esc(S.name))}</div>` : ''}
-    <div class="ringwrap"><div class="ring" data-ring>${ringSVG(d)}<div class="mid"><div class="big">${r0(s.k)}</div><div class="muted small">${t('of', targetFor(d))}</div><div class="muted small" style="opacity:.6;margin-top:4px">${t('tapadd')}</div></div></div></div>
-    <div class="center bold ${left >= 0 ? 'brand' : 'amber'}" style="margin:10px 0">${left >= 0 ? t('left', left) : t('over', -left)}</div>
+    <div class="ringwrap"><div class="ring" data-ring>${ringSVG(d)}<div class="mid"><div class="big ${left < 0 ? 'amber' : ''}">${r0(left)}</div><div class="muted small">${left >= 0 ? t('leftlbl') : t('overlbl')}</div><div class="muted small" style="opacity:.6;margin-top:4px">${t('tapadd')}</div></div></div></div>
+    <div class="center bold" style="margin:10px 0">${t('eatenof', r0(s.k), targetFor(d))}</div>
     <div class="tiles">${MEALS.slice(0, 4).map(m => tile(m)).join('')}${tile('Altres', true)}</div>
     <button class="btn" id="mealPlanBtn" style="width:100%;margin:10px 0 4px">🍽️ ${t('whatmeal')}</button>
     ${macroBar(t('protein'), s.p, goalFor(d).protein)}${macroBar(t('carbs'), s.c, goalFor(d).carbs)}${macroBar(t('fat'), s.f, goalFor(d).fat)}
@@ -1253,7 +1250,7 @@ function viewShop() {
   }
   if (SUB === 'pantry') {
     return back + `<h1>${t('pantry')}</h1><div class="card"><button class="row" style="width:100%" data-addpantry><span class="thumb">＋</span><span class="grow">${t('shopadd')}</span></button>
-      ${S.pantry.map(p => { const f = foodById(p.f); return f ? `<div class="row" data-pi="${esc(p.f)}" style="cursor:pointer"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow">${esc(fname(f))}</div><div class="muted">${r0(p.g)} g</div></div>` : ''; }).join('')}</div>
+      ${S.pantry.map(p => { const f = foodById(p.f); return f ? `<div class="row" data-pi="${esc(p.f)}" style="cursor:pointer"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow">${esc(fname(f))}</div><div class="muted">${r0(p.g)} g</div><button class="amber" data-pfav="${esc(p.f)}" style="font-size:24px;padding:0 6px">${S.favs.includes(p.f) ? '★' : '☆'}</button></div>` : ''; }).join('')}</div>
       ${S.pantry.length ? '' : `<p class="muted center">${t('pantryempty')}</p>`}`;
   }
   if (SUB === 'cook') {
@@ -1272,9 +1269,8 @@ function viewShop() {
 function pickShopFood(dest) {
   const sh = openSheet(t('foods'), '<div id="pk"></div>', { tall: true });
   new Picker(sh.body.querySelector('#pk'), { onPick: f => gramsSheet(f, { okLabel: 'save', defaultG: 100, onDone: g => {
-    sh.close();
-    const put = d => { if (d === 'list') addExtra(f.id, g); else setPantry(f.id, pantryG(f.id) + g); save(); render(); };
-    if (dest) put(dest); else actionSheet(t('shopwhere'), [{ label: t('tolist'), run: () => put('list') }, { label: t('topantry'), run: () => put('pantry') }]);
+    const put = d => { if (d === 'list') addExtra(f.id, g); else setPantry(f.id, pantryG(f.id) + g); save(); render(); toast('✓ ' + fname(f)); };
+    if (dest) put(dest); else { sh.close(); actionSheet(t('shopwhere'), [{ label: t('tolist'), run: () => put('list') }, { label: t('topantry'), run: () => put('pantry') }]); }
   } }) });
 }
 function bindShop() {
@@ -1293,17 +1289,19 @@ function bindShop() {
     if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else if (navigator.clipboard) { navigator.clipboard.writeText(txt); toast(t('copied')); }
   };
   app.querySelectorAll('[data-pi]').forEach(r => r.onclick = () => pantrySheet(r.dataset.pi));
+  app.querySelectorAll('[data-pfav]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.pfav; S.favs = S.favs.includes(id) ? S.favs.filter(x => x !== id) : S.favs.concat(id); save(); b.textContent = S.favs.includes(id) ? '★' : '☆'; });
   app.querySelectorAll('[data-miss]').forEach(b => b.onclick = () => { recipesFromPantry()[+b.dataset.miss].missing.forEach(m => addExtra(m.f, m.g)); save(); toast(t('saved')); render(); });
 }
 function pantrySheet(id) {
   const f = foodById(id);
-  const sh = openSheet(fname(f), `<div class="row" style="border:0"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow bold">${esc(fname(f))}</div><span class="muted" id="cur"></span></div>
+  const sh = openSheet(fname(f), `<div class="row" style="border:0"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow bold">${esc(fname(f))}</div><button id="pf" class="amber" style="font-size:28px">${S.favs.includes(id) ? '★' : '☆'}</button></div><div class="muted" id="cur" style="margin:-4px 0 8px"></div>
     <div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="g" placeholder="${t('amount')}"><span>g</span></div>
     <div class="grams">${[50, 100, 250, 500].map(g => `<button class="chip" data-g="${g}">${g}</button>`).join('')}</div>
     <button class="btn primary" id="plus">${t('addg')}</button><p></p><button class="btn" id="minus" style="width:100%;padding:14px">${t('subg')}</button><p></p><button class="btn danger" id="rm" style="width:100%">${t('removepantry')}</button>`, { onClose: render });
   const g = sh.body.querySelector('#g'), cur = sh.body.querySelector('#cur');
   const upd = () => { cur.textContent = `${t('inpantry')}: ${r0(pantryG(id))} g`; };
   upd();
+  sh.body.querySelector('#pf').onclick = e => { S.favs = S.favs.includes(id) ? S.favs.filter(x => x !== id) : S.favs.concat(id); save(); e.target.textContent = S.favs.includes(id) ? '★' : '☆'; };
   sh.body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g.value = b.dataset.g; });
   sh.body.querySelector('#plus').onclick = () => { const x = num(g.value); if (x > 0) { setPantry(id, pantryG(id) + x); save(); g.value = ''; upd(); } };
   sh.body.querySelector('#minus').onclick = () => { const x = num(g.value); if (x > 0) { setPantry(id, Math.max(pantryG(id) - x, 0)); save(); g.value = ''; upd(); if (pantryG(id) <= 0) sh.close(); } };
@@ -1510,10 +1508,10 @@ function routineSheet(id) {
   const draw = () => {
     const top = sh.body.scrollTop;
     sh.body.innerHTML = `<div class="card"><input type="text" id="rn" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(r.name)}" placeholder="${t('routinename')}"><input type="text" id="rnote" autocomplete="off" value="${esc(r.note || '')}" placeholder="📝 ${t('routinenote')}" style="margin-top:8px"></div>
-      ${(S.rtCats || []).length ? `<button class="row card" style="width:100%" id="rcat"><span class="grow">${t('rtcat')}</span><span class="muted">${esc(((S.rtCats || []).find(c => c.id === r.cat) || { name: t('rtnone') }).name)} ›</span></button>` : ''}
+      ${(S.rtCats || []).length ? `<div class="card"><button class="row" style="width:100%;border:0;gap:10px" id="rcat"><span class="grow" style="text-align:left">${t('rtcat')}</span><span class="muted" style="text-align:right;white-space:nowrap">${esc(((S.rtCats || []).find(c => c.id === r.cat) || { name: t('rtnone') }).name)} ›</span></button></div>` : ''}
       <button class="btn" id="rfav2" style="width:100%;margin-bottom:10px">${r.fav ? '★ ' + t('favrecipe1') : '☆ ' + t('favrecipe0')}</button>
       <p class="muted small" style="margin:0 4px 10px">${t('rirhint')}</p>
-      ${r.items.map((it, ix) => `<div class="card" data-sid="${ix}"><div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div></div><span data-grip style="font-size:26px;padding:6px 12px;color:var(--muted)">≡</span><button class="red" data-rm="${ix}" style="font-size:22px">✕</button></div>
+      ${r.items.map((it, ix) => `<div class="card" data-sid="${ix}"><div class="row" style="border:0;padding-top:0"><div class="grow bold">${esc(exLabel(it))}${LIBMAP[it.k] ? ` <button data-info="${it.k}" class="brand" style="font-size:20px">ⓘ</button>` : ''}<div class="muted small">${esc(mname(it.m))}</div></div><button data-mv="${ix}.-1" aria-label="${t('moveup')}" style="font-size:20px;padding:6px 10px;color:var(--accent);${ix === 0 ? 'opacity:.25' : ''}">▲</button><button data-mv="${ix}.1" aria-label="${t('movedn')}" style="font-size:20px;padding:6px 10px;color:var(--accent);${ix === r.items.length - 1 ? 'opacity:.25' : ''}">▼</button><button class="red" data-rm="${ix}" style="font-size:22px">✕</button></div>
         ${isBar(it.k) ? varSeg('data-var', ix, it.v) : ''}
         <input type="text" data-inote="${ix}" autocomplete="off" value="${esc(it.note || '')}" placeholder="📝 ${t('exnote2')}" style="margin:2px 0 8px;font-size:15px;padding:9px 12px">
         ${it.sets.map((z, si) => `<div class="field" style="margin:6px 0;gap:6px"><span class="muted small" style="width:20px">${si + 1}</span>${inp(`data-rv="${ix}.${si}.r"`, z.r, 58)}<span>×</span>${inp(`data-rv="${ix}.${si}.kg"`, z.kg, 76)}<span class="muted small">kg</span>${inp(`data-rv="${ix}.${si}.rir"`, z.rir === undefined || z.rir === null ? '' : z.rir, 54, t('rirl'))}</div>`).join('')}
@@ -1530,7 +1528,7 @@ function routineSheet(id) {
     sh.body.querySelectorAll('[data-inote]').forEach(i => i.onchange = () => { r.items[+i.dataset.inote].note = i.value.trim(); save(); });
     sh.body.querySelector('#rn').onchange = e => { r.name = e.target.value.trim() || r.name; save(); };
     sh.body.querySelectorAll('[data-info]').forEach(b => b.onclick = () => exInfoSheet(b.dataset.info));
-    makeSortable(sh.body, '[data-sid]', '[data-grip]', ids => { r.items = ids.map(i => r.items[+i]); save(); draw(); });
+    sh.body.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.mv.split('.').map(Number), j = i + d; if (j < 0 || j >= r.items.length) return; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; save(); draw(); });
     sh.body.querySelectorAll('[data-rest]').forEach(b => b.onchange = () => { r.items[+b.dataset.rest].rest = +b.value; save(); });
     sh.body.querySelector('#dup').onclick = () => { const c = JSON.parse(JSON.stringify(r)); c.id = 'rt' + uid(); c.name = r.name + ' (2)'; S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save(); sh.close(); render(); routineSheet(c.id); };
     sh.body.querySelector('#share').onclick = () => shareRoutine(r);
@@ -1883,6 +1881,7 @@ function daySheet(day) {
       ${!fut && day !== today() && list.length ? `<button class="row" style="width:100%" data-a="copy"><span class="thumb">⧉</span><span class="grow">${t('copytoday')}</span></button>` : ''}</div>
       <h2>${t('trainday')}</h2><div class="card">${planOf(day).map((e, i) => planRowHTML(e, i)).join('')}<button class="row" style="width:100%" data-addtrain><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('addtrain')}</span></button></div>
       <h2>${t('planned')}</h2><div class="card">${plannedOn(day).map(p => plannedRow(p)).join('')}<button class="row" style="width:100%" data-a="plan"><span class="thumb">＋</span><span class="grow">${t('planmeal')}</span></button><p class="muted small" style="margin:6px 0 0">${t('plannothint')}</p></div>
+      <h2>${t('dupday')}</h2><div class="card"><button class="row" style="width:100%" data-dup="d"><span class="thumb">⧉</span><span class="grow" style="text-align:left">${t('dupday')}</span></button><button class="row" style="width:100%" data-dup="w"><span class="thumb">⧉</span><span class="grow" style="text-align:left">${t('dupweek')}</span></button><p class="muted small" style="margin:6px 0 0">${t('duphint')}</p></div>
       ${fut ? '' : `<h2>${t('weight')}</h2><div class="card"><div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="w" placeholder="${t('weightday')}" value="${dw ? dw.kg : ''}"><span>kg</span><button class="btn" id="wsave">${t('save')}</button></div></div>`}`;
     sh.body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { mutate(null, () => { S.meals = S.meals.filter(x => x.id !== b.dataset.del); }); });
     sh.body.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => mealDetail(day, b.dataset.edit));
@@ -1899,11 +1898,35 @@ function daySheet(day) {
     sh.body.querySelectorAll('[data-trdel]').forEach(b => b.onclick = () => { planRemove(day, +b.dataset.trdel); draw(); render(); });
     const atb = sh.body.querySelector('[data-addtrain]'); if (atb) atb.onclick = () => addTrainingFlow(day, () => { draw(); });
     bindPlanned(sh.body);
+    sh.body.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => dupSheet(day, b.dataset.dup === 'w'));
     const ws = sh.body.querySelector('#wsave');
     if (ws) ws.onclick = () => { const v = num(sh.body.querySelector('#w').value); if (v > 20 && v < 400) { mutate(null, () => setWeight(day, v)); } };
   };
   draw();
   sh.refresh = draw;
+}
+function duplicateDay(from, to) {
+  const fut = to > today();
+  mealsOn(from).forEach(m => { const c = JSON.parse(JSON.stringify(m)); c.id = uid(); c.day = to; if (fut) { delete c.ts; planEntry(c); } else { c.ts = to === today() ? Date.now() : parseDay(to).getTime() + 12 * 3600e3; S.meals.push(c); } });
+  plannedOn(from).forEach(p => { const c = JSON.parse(JSON.stringify(p)); delete c.id; c.day = to; planEntry(c); });
+  const tp = planOf(from).map(e => e.k === 'a' ? Object.assign({}, e, { id: uid() }) : Object.assign({}, e));
+  S.sessions.filter(x => x.day === from && x.routineId && S.routines.some(r => r.id === x.routineId)).forEach(x => { if (!tp.some(e => e.k === 'r' && e.id === x.routineId)) tp.push({ k: 'r', id: x.routineId }); });
+  const cur = planOf(to).slice(); tp.forEach(e => { if (!(e.k === 'r' && cur.some(c => c.k === 'r' && c.id === e.id))) cur.push(e); });
+  if (cur.length) planSet(to, cur);
+  if (S.overrides[from]) S.overrides[to] = JSON.parse(JSON.stringify(S.overrides[from]));
+}
+function dupSheet(day, week) {
+  const mon = d => addDays(d, -dowIdx(d));
+  const sh = openSheet(week ? t('dupweek') : t('dupday'), `<p class="muted small">${week ? t('dupweekh') : t('duphint')}</p><div class="card"><input type="date" id="dd" value="${addDays(week ? mon(day) : day, week ? 7 : 1)}"></div><button class="btn primary" id="ddo">${t('dupgo')}</button>`);
+  sh.body.querySelector('#ddo').onclick = () => {
+    const v = sh.body.querySelector('#dd').value; if (!v) return;
+    sh.close();
+    mutate(t('copied'), () => {
+      if (!week) { if (v !== day) duplicateDay(day, v); return; }
+      const a = mon(day), b = mon(v); if (a === b) return;
+      for (let i = 0; i < 7; i++) duplicateDay(addDays(a, i), addDays(b, i));
+    });
+  };
 }
 function setWeight(day, kg) { S.weights = S.weights.filter(w => w.day !== day).concat({ day, kg }); S.weights.sort((a, b) => a.day < b.day ? -1 : 1); }
 let GSEL = -1;
