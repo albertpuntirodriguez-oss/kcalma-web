@@ -1,5 +1,5 @@
 // Fa que Kcalma funcioni sense connexió: guarda els fitxers de l'app.
-const CACHE = 'kcalma-v93';
+const CACHE = 'kcalma-v97';
 const BASE = ['./', 'index.html', 'style.css', 'app.js', 'foods.json', 'recipes.json', 'servings.json', 'exinfo.json', 'zxing.min.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const BODY = ['m', 'f'].flatMap(g => [1, 2, 3, 4, 5, 6, 7, 8].map(i => `body-${g}${i}.png`));
@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
     await c.addAll(BASE);                                   // l'app: obligatori
     // fotos dels exercicis i siluetes: es guarden totes perquè es vegin sense connexió (si alguna falla, no passa res)
     let info = {}; try { info = await (await fetch('exinfo.json')).json(); } catch (e) {}
-    const imgs = Object.keys(info).filter(k => info[k].i).flatMap(k => [`ex-${k}-0.jpg`, `ex-${k}-1.jpg`]);
+    const imgs = Object.keys(info).filter(k => info[k].i || info[k].s).flatMap(k => { const e = info[k].i ? 'jpg' : 'svg'; return [`ex-${k}-0.${e}`, `ex-${k}-1.${e}`]; });
     await Promise.allSettled(BODY.concat(imgs).map(u => c.add(u)));
   }).then(() => self.skipWaiting()));
 });

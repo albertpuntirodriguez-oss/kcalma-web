@@ -12,6 +12,10 @@ const I = {
   dupday: ['Duplica el dia a…', 'Duplicate day to…', 'Duplicar el día a…'], dupweek: ['Duplica la setmana a…', 'Duplicate week to…', 'Duplicar la semana a…'], dupgo: ['Duplica', 'Duplicate', 'Duplicar'],
   duphint: ['Copia el menjar, el menjar planificat i els entrenaments d’aquest dia. Si la data és futura, el menjar queda planificat.', 'Copies meals, planned meals and workouts of this day. If the date is in the future, meals are planned.', 'Copia la comida, la comida planificada y los entrenamientos de este día. Si la fecha es futura, la comida queda planificada.'], dupweekh: ['Tria qualsevol dia de la setmana de destí: es copien els 7 dies (menjar i entrenaments).', 'Pick any day of the target week: all 7 days are copied (meals and workouts).', 'Elige cualquier día de la semana de destino: se copian los 7 días (comida y entrenamientos).'],
   withpantry: ['Amb el que tens al rebost', 'With what you have in your pantry', 'Con lo que tienes en la despensa'], buysome: ['Si compres alguna cosa', 'If you buy a few things', 'Si compras algo'], nopantryrec: ['Cap recepta es pot fer del tot només amb el rebost per a aquest àpat.', 'No recipe can be made entirely from your pantry for this meal.', 'Ninguna receta se puede hacer del todo solo con la despensa para esta comida.'], missingf: ['Et falta: %s', 'Missing: %s', 'Te falta: %s'],
+  kcalsearch: ['Busca per kcal (ex. 500)', 'Search by kcal (e.g. 500)', 'Busca por kcal (ej. 500)'], kcalrange: ['Receptes entre %s i %s kcal', 'Recipes between %s and %s kcal', 'Recetas entre %s y %s kcal'],
+  shopdays: ['Dies de compra', 'Shopping days', 'Días de compra'], shopdaysh: ['Marca els dies que vas a comprar (1 a 3). T’aviso del que et falta per menjar el mateix que la setmana passada.', 'Pick the days you go shopping (1 to 3). It shows what you are missing to eat the same as last week.', 'Marca los días que vas a comprar (1 a 3). Te digo lo que te falta para comer lo mismo que la semana pasada.'],
+  shoptoday: ['Avui toca fer la compra', 'Today is shopping day', 'Hoy toca hacer la compra'], shopnext: ['Propera compra: %s (d’aquí a %s dies)', 'Next shopping: %s (in %s days)', 'Próxima compra: %s (dentro de %s días)'], shopcover: ['Cobreix de %s a %s, mirant el que vas menjar els mateixos dies la setmana passada.', 'Covers %s to %s, based on what you ate on the same days last week.', 'Cubre de %s a %s, según lo que comiste los mismos días la semana pasada.'],
+  lwnone: ['No hi ha menjar registrat la setmana passada per a aquests dies.', 'No meals logged last week for these days.', 'No hay comidas registradas la semana pasada para estos días.'], lwok: ['Ho tens tot al rebost per menjar el mateix.', 'You have everything in the pantry to eat the same.', 'Tienes todo en la despensa para comer lo mismo.'], lwadd: ['Afegeix-ho a la llista de la compra', 'Add to the shopping list', 'Añadir a la lista de la compra'], shopmax: ['Màxim 3 dies de compra', 'Maximum 3 shopping days', 'Máximo 3 días de compra'],
   leftlbl: ['kcal que queden', 'kcal left', 'kcal que quedan'], overlbl: ['kcal de més', 'kcal over', 'kcal de más'], eatenof: ['Has menjat %s de %s kcal', 'Eaten %s of %s kcal', 'Has comido %s de %s kcal'],
   left: ['Et queden %s kcal per menjar', '%s kcal left to eat', 'Te quedan %s kcal por comer'],
   over: ["T'has passat %s kcal", '%s kcal over', 'Te has pasado %s kcal'],
@@ -493,6 +497,28 @@ function addRecipeMeal(r, type, day) {
 }
 const pantryG = id => (S.pantry.find(p => p.f === id) || { g: 0 }).g;
 function setPantry(id, g) { S.pantry = S.pantry.filter(p => p.f !== id); if (g > 0.5) S.pantry.push({ f: id, g }); S.pantry.sort((a, b) => fname(foodById(a.f) || { name: a.f }).localeCompare(fname(foodById(b.f) || { name: b.f }))); }
+const SHORTD = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
+const longDay = d => parseDay(d).toLocaleDateString(locale(), { weekday: 'long' });
+function nextShopDay(from) { const ds = S.shopDays || []; if (!ds.length) return null; for (let i = 0; i < 7; i++) { const d = addDays(from, i); if (ds.includes(dowIdx(d))) return d; } return null; }
+function shopCover(d) { const ds = S.shopDays || []; for (let i = 1; i <= 7; i++) if (ds.includes(dowIdx(addDays(d, i)))) return i; return 7; }
+// què has menjat la setmana passada durant els mateixos dies que cobrirà aquesta compra, menys el que ja tens al rebost
+function lastWeekNeed(d) {
+  const L = shopCover(d), from = addDays(d, -7), need = {};
+  for (let i = 0; i < L; i++) mealsOn(addDays(from, i)).forEach(m => (m.items || []).forEach(it => { if (it.fid) need[it.fid] = (need[it.fid] || 0) + it.g; }));
+  const all = Object.entries(need).map(([f, g]) => ({ f, g: g - pantryG(f), total: g })).filter(x => foodById(x.f));
+  return { L, any: all.length > 0, miss: all.filter(x => x.g > 0.5).sort((a, b) => fname(foodById(a.f)).localeCompare(fname(foodById(b.f)))) };
+}
+function lastWeekHTML() {
+  const ds = S.shopDays || [], today0 = today(), nd = nextShopDay(today0);
+  const chips = `<div class="chips" style="flex-wrap:wrap">${SHORTD.map((n, i) => `<button class="chip ${ds.includes(i) ? 'on' : ''}" data-sday="${i}">${n}</button>`).join('')}</div>`;
+  let body = `<p class="muted small" style="margin:8px 0 0">${t('shopdaysh')}</p>`;
+  if (nd) {
+    const lw = lastWeekNeed(nd), isToday = nd === today0, until = addDays(nd, lw.L - 1);
+    body += `<div class="bold" style="margin:14px 0 4px">${isToday ? t('shoptoday') : t('shopnext', longDay(nd), Math.round((parseDay(nd) - parseDay(today0)) / 864e5))}</div><div class="muted small" style="margin-bottom:8px">${t('shopcover', longDay(nd), longDay(until))}</div>`;
+    body += !lw.any ? `<p class="muted small">${t('lwnone')}</p>` : !lw.miss.length ? `<p class="brand bold">${t('lwok')}</p>` : lw.miss.map(x => { const f = foodById(x.f); return `<div class="row"><div class="thumb">${f.emoji || '🍽️'}</div><div class="grow">${esc(fname(f))}</div><div class="muted">${r0(x.g)} g</div></div>`; }).join('') + `<button class="btn primary" data-lwadd style="width:100%;margin-top:10px">${t('lwadd')}</button>`;
+  }
+  return `<div class="card"><div class="bold" style="margin-bottom:8px">${t('shopdays')}</div>${chips}${body}</div>`;
+}
 function addExtra(id, g) { const e = S.extras.find(x => x.f === id); if (e) e.g += g; else S.extras.push({ f: id, g }); }
 function consumePantry(items) { if (!S.autoConsume) return; items.forEach(i => { if (i.fid && pantryG(i.fid) > 0) setPantry(i.fid, Math.max(pantryG(i.fid) - i.g, 0)); }); }
 function shopLines() {
@@ -1117,7 +1143,7 @@ function viewFood() {
 let RCAT = null, HQ = '';
 const recRow = r => `<div class="row" data-r="${esc(r.id)}" style="cursor:pointer">${recThumb(r)}<div class="grow">${esc(r.name)}</div><div class="muted small">${r0(recipeKcal(r))} kcal</div><button class="muted" data-rstar="${esc(r.id)}" style="font-size:20px;padding:4px 8px">${(S.favRecipes || []).includes(r.id) ? '★' : '☆'}</button></div>`;
 function toggleFavRecipe(id) { S.favRecipes = S.favRecipes || []; const i = S.favRecipes.indexOf(id); if (i >= 0) S.favRecipes.splice(i, 1); else S.favRecipes.push(id); save(); }
-let RSUB = 'fav', RQ = '', RLIM = 40, RREDRAW = null;
+let RSUB = 'fav', RQ = '', RK = 0, RLIM = 40, RREDRAW = null;
 const RCATS = [['esmorzar', ['Esmorzars', 'Breakfasts', 'Desayunos']], ['dinar', ['Dinars', 'Lunches', 'Comidas']], ['sopar', ['Sopars', 'Dinners', 'Cenas']], ['berenar', ['Berenars', 'Snacks', 'Meriendas']], ['proteina', ['Altes en proteïna', 'High protein', 'Altas en proteína']], ['rapides', ['Ràpides (≤ 20 min)', 'Quick (≤ 20 min)', 'Rápidas (≤ 20 min)']], ['vegetarianes', ['Vegetarianes', 'Vegetarian', 'Vegetarianas']], ['carn', ['Carn', 'Meat', 'Carne']], ['peix', ['Peix i marisc', 'Fish and seafood', 'Pescado y marisco']], ['llegums', ['Llegums', 'Legumes', 'Legumbres']], ['pasta-arros', ['Pasta i arròs', 'Pasta and rice', 'Pasta y arroz']], ['amanides', ['Amanides', 'Salads', 'Ensaladas']], ['batuts', ['Batuts', 'Smoothies', 'Batidos']], ['postres', ['Postres saludables', 'Healthy desserts', 'Postres saludables']]];
 const rcatName = id => { const bi = RCATS.find(x => x[0] === id); if (bi) return bi[1][LI[S.lang]]; const c = (S.rcats || []).find(x => x.id === id); return c ? c.name : ''; };
 const recInCat = (r, id) => !id || (r.c || []).includes(id) || ((S.rcatMap || {})[r.id] || []).includes(id);
@@ -1125,16 +1151,16 @@ const recInCat = (r, id) => !id || (r.c || []).includes(id) || ((S.rcatMap || {}
 const recMatch = (r, q) => { if (!q) return true; const ws = norm(q).split(/\s+/).filter(Boolean); const hay = norm(r.name + ' ' + r.items.map(i => { const f = foodById(i.f); return f ? [f.name, f.nameCA, f.nameEN, f.alias].join(' ') : ''; }).join(' ')); return ws.every(w => hay.includes(w)); };
 const recSegHTML = sub => `<div class="seg" style="margin-bottom:12px">${[['fav', '⭐ ' + t('favshort')], ['mine', t('mineshort')], ['built', t('builtshort')]].map(([k, l]) => `<button data-rsub="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 function recListHTML(sub) {
-  const all = S.recipes.concat(RECIPES), ok = r => recInCat(r, RCAT) && recMatch(r, RQ);
+  const all = S.recipes.concat(RECIPES), ok = r => recInCat(r, RCAT) && recMatch(r, RQ) && (!RK || Math.abs(recipeKcal(r) - RK) <= 150);
   if (sub === 'fav') { const f = all.filter(r => (S.favRecipes || []).includes(r.id) && ok(r)); return `<div class="card"><button class="row" style="width:100%" data-favadd><span class="thumb">⭐</span><span class="grow brand" style="text-align:left">${t('addfavs')}</span></button>${f.map(recRow).join('')}</div>${!f.length && !RQ && !RCAT ? `<p class="muted small center">${t('nofavrec')}</p>` : ''}`; }
   if (sub === 'mine') return `<div class="card"><button class="row" style="width:100%" data-new><span class="thumb">＋</span><span class="grow brand" style="text-align:left">${t('newrecipe')}</span></button>${S.recipes.filter(ok).map(recRow).join('')}</div>`;
-  const list = RECIPES.filter(ok);
+  const list = RECIPES.filter(ok); if (RK) list.sort((a, b) => Math.abs(recipeKcal(a) - RK) - Math.abs(recipeKcal(b) - RK));
   return `<div class="card">${list.length ? list.slice(0, RLIM).map(recRow).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > RLIM ? `<button class="row" style="width:100%" data-rmore><span class="grow brand center">${t('showmore')} (${list.length - RLIM})</span></button>` : ''}</div>`;
 }
 function recBodyHTML(sub) {
   if (RCAT && !rcatName(RCAT)) RCAT = null;
   const bar = RCAT ? `<div class="card"><button class="row" style="width:100%;border:0" data-reccats><span class="grow brand" style="text-align:left">‹ ${t('cats')} · ${esc(rcatName(RCAT))}</span><span data-rcclear class="muted" style="font-size:20px;padding:0 6px">✕</span></button></div>` : `<div class="card"><button class="row" style="width:100%;border:0" data-reccats><span class="thumb">📁</span><span class="grow" style="text-align:left">${t('cats')}</span><span class="muted">›</span></button></div>`;
-  return `${bar}<input type="search" id="rq" value="${esc(RQ)}" placeholder="${t('searchrec')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px"><div id="reclist">${recListHTML(sub)}</div>`;
+  return `${bar}<input type="search" id="rq" value="${esc(RQ)}" placeholder="${t('searchrec')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:8px"><div class="field" style="margin-bottom:6px"><input type="text" id="rk" inputmode="numeric" autocomplete="off" value="${RK || ''}" placeholder="${t('kcalsearch')}"><span>kcal</span></div>${RK ? `<p class="muted small" style="margin:0 4px 10px">${t('kcalrange', RK - 150, RK + 150)}</p>` : '<div style="height:6px"></div>'}<div id="reclist">${recListHTML(sub)}</div>`;
 }
 function recCatsSheet() {
   const sh = openSheet(t('cats'), '', { tall: true, onClose: () => { RREDRAW && RREDRAW(); } });
@@ -1172,6 +1198,7 @@ function bindRecBody(root, o) {
   RREDRAW = o.redraw;
   root.querySelectorAll('[data-rsub]').forEach(b => b.onclick = () => { RSUB = b.dataset.rsub; RLIM = 40; o.redraw(); });
   const cb = root.querySelector('[data-reccats]'); if (cb) cb.onclick = e => { if (e.target.closest('[data-rcclear]')) { RCAT = null; o.redraw(); return; } recCatsSheet(); };
+  const rk = root.querySelector('#rk'); if (rk) rk.onchange = () => { RK = Math.max(0, Math.round(num(rk.value))) || 0; RLIM = 40; o.redraw(); };
   const rq = root.querySelector('#rq'); if (rq) rq.oninput = () => { RQ = rq.value; RLIM = 40; const lst = root.querySelector('#reclist'); lst.innerHTML = recListHTML(RSUB); bindRecList(lst, o); if (o.after) o.after(lst); };
   bindRecList(root, o);
 }
@@ -1280,10 +1307,10 @@ function viewShop() {
   }
   if (SUB === 'cook') {
     const list = recipesFromPantry();
-    return back + `<h1>${t('cook')}</h1>${list.length ? list.map((x, ix) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.r.name)}</b><span class="small bold ${x.missing.length ? 'muted' : 'brand'}">${x.have}/${x.total} ${t('ingr')}</span></div>
+    return back + `<h1>${t('cook')}</h1>${list.length ? list.map((x, ix) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.r.name)}</b><span class="small bold ${x.missing.length ? 'muted' : 'brand'}" style="white-space:nowrap">${x.have}/${x.total} ${t('ingr')}</span></div><div class="muted small" style="margin-top:2px">${r0(recipeKcal(x.r))} kcal</div>
       ${x.missing.length ? `<p class="muted small">${t('missing')}: ${x.missing.map(m => `${esc(fname(foodById(m.f)))} ${r0(m.g)} g`).join(', ')}</p><button class="bold small brand" data-miss="${ix}">${t('addmissing')}</button>` : `<p class="brand small bold" style="margin:6px 0 0">${t('canmake')}</p>`}</div>`).join('') : `<p class="muted center">${t('cookempty')}</p>`}`;
   }
-  return `<h1>${t('shop')}</h1><div class="card">
+  return `<h1>${t('shop')}</h1>${lastWeekHTML()}<div class="card">
     <button class="row" style="width:100%" data-addany><span class="thumb">＋</span><span class="grow">${t('shopadd')}</span></button>
     <button class="row" style="width:100%" data-sub="list"><span class="thumb">${ICONS.shop.replace('<svg', '<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8"')}</span><span class="grow">${t('shoptitle')}</span><span class="muted">${shopLines().length} ›</span></button>
     <button class="row" style="width:100%" data-sub="pantry"><span class="thumb">🧊</span><span class="grow">${t('pantry')}</span><span class="muted">${S.pantry.length} ›</span></button>
@@ -1299,6 +1326,8 @@ function pickShopFood(dest) {
   } }) });
 }
 function bindShop() {
+  app.querySelectorAll('[data-sday]').forEach(b => b.onclick = () => { const i = +b.dataset.sday, ds = (S.shopDays || []).slice(); if (ds.includes(i)) ds.splice(ds.indexOf(i), 1); else if (ds.length >= 3) { toast(t('shopmax')); return; } else ds.push(i); S.shopDays = ds.sort((a, c) => a - c); save(); render(); });
+  const lwb = app.querySelector('[data-lwadd]'); if (lwb) lwb.onclick = () => { const nd = nextShopDay(today()); lastWeekNeed(nd).miss.forEach(x => { const e = S.extras.find(y => y.f === x.f); if (e) e.g = Math.max(e.g, x.g); else S.extras.push({ f: x.f, g: x.g }); }); save(); toast('✓ ' + t('saved')); render(); };
   app.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { SUB = b.dataset.sub || null; render(); window.scrollTo(0, 0); });
   const q = s => app.querySelector(s);
   if (q('[data-addany]')) q('[data-addany]').onclick = () => pickShopFood(null);
@@ -1494,7 +1523,7 @@ async function exInfoSheet(k) {
   const sh = openSheet(lib[2 + LI[S.lang]], `<p class="muted center">…</p>`, { tall: true });
   const inf = (await loadExInfo())[k] || {};
   const steps = inf.h ? inf.h[S.lang] : null;
-  sh.body.innerHTML = `${inf.i ? `<div style="display:flex;gap:8px">${[0, 1].map(n => `<img src="ex-${k}-${n}.jpg" alt="" onerror="this.style.display='none'" style="flex:1;min-width:0;width:50%;border-radius:12px;background:#fff;object-fit:cover">`).join('')}</div>` : `<p class="muted center">${t('nophoto')}</p>`}
+  sh.body.innerHTML = `${inf.i || inf.s ? `<div style="display:flex;gap:8px">${[0, 1].map(n => `<img src="ex-${k}-${n}.${inf.i ? 'jpg' : 'svg'}" alt="" onerror="this.style.display='none'" style="flex:1;min-width:0;width:50%;border-radius:12px;background:#fff;object-fit:cover">`).join('')}</div>` : `<p class="muted center">${t('nophoto')}</p>`}
     <div class="card" style="margin-top:12px"><div class="row"><div class="grow">${t('equip')}</div><div class="bold">${esc(eqLabel(inf.e) || '—')}</div></div>
       <div class="row"><div class="grow">${t('musclesl')}</div><div class="bold" style="text-align:right">${esc([mname(lib[1])].concat((inf.p || []).map(m => PMU[m] ? PMU[m][LI[S.lang]] : m)).filter((v, i, a) => a.indexOf(v) === i).join(', '))}</div></div></div>
     ${(inf.s || []).length ? `<div class="card" style="margin-top:8px"><div class="row" style="border:0"><div class="grow">${t('secmus')}</div><div class="bold" style="text-align:right">${esc((inf.s || []).map(m => PMU[m] ? PMU[m][LI[S.lang]] : m).join(', '))}</div></div></div>` : ''}
