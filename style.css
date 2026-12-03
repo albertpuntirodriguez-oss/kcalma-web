@@ -175,3 +175,16 @@ button { -webkit-tap-highlight-color: transparent; }
 /* sota la barra de pestanyes no es veu res: fons opac de punta a punta */
 body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(88px + var(--safe-b)); background: var(--bg); z-index: 9; pointer-events: none; }
 .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 10; }
+
+/* menys text: ocult si està buit */
+.tip:empty, .muted.small:empty, p:empty { display: none; }
+.srow { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
+.srow input[type=search] { margin-bottom: 0; flex: 1; min-width: 0; }
+.bcbtn { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--card); color: var(--text, inherit); display: flex; align-items: center; justify-content: center; }
+.bcbtn.on { outline: 2px solid var(--accent); color: var(--accent); }
+
+details.fold { margin: 14px 0; }
+details.fold > summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; margin: 8px 6px; display: flex; justify-content: space-between; align-items: center; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: '›'; font-size: 20px; transition: transform .2s; }
+details.fold[open] > summary::after { transform: rotate(90deg); }
