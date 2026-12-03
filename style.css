@@ -196,3 +196,7 @@ details.fold > summary::after { color: var(--muted); }
 .tile { padding: 8px 3px; text-align: center; }
 .tile .muted.small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .n { font-size: 18px; }
+
+.opt { display: flex; align-items: center; width: 100%; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 16px; padding: 16px; margin-bottom: 10px; font-size: 16px; color: var(--text); }
+.opt.on { border-color: var(--accent); background: var(--card2); }
+.opt .grow { flex: 1; }
