@@ -6,7 +6,7 @@ function viewProfile() {
 function bindProfile() {
   app.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PTAB = b.dataset.pt; render(); });
   const host = app.querySelector('#pt');
-  if (PTAB === 'goals') goalsView(host); else { host.innerHTML = '<div id="pcal"></div><h2 style="margin-top:8px">' + t('evolution') + '</h2><div id="pevo"></div>'; calendarView(host.querySelector('#pcal')); evolutionView(host.querySelector('#pevo')); }
+  if (PTAB === 'goals') goalsView(host); else { host.innerHTML = '<div id="pevo"></div><div id="pcal"></div><div id="pwk"></div>'; evolutionView(host); calendarView(host.querySelector('#pcal')); }
 }
 function dayStatus(k) {
   const td = today(), s = sums(k).k, target = targetFor(k);
@@ -235,11 +235,12 @@ function goalPaceHTML() {
   return `<p class="muted small">${t(kc < 0 ? 'wglose' : 'wggain', fmt1(Math.abs(kgw)), r0(Math.abs(kc)))}</p>${fast ? `<p class="amber small">${t('wgfast')}</p>` : ''}`;
 }
 function evolutionView(host) {
-  host.innerHTML = `${weekSummaryHTML()}<div class="card" id="wchart">${chartSVG()}${S.weights.length > 2 ? `<p class="muted small center" style="margin:4px 0 0">${t('mavg')}</p>` : ''}<p class="muted small center" style="margin:4px 0 0">${t('tapchart')}</p></div>${milestoneHTML()}
+  host.querySelector('#pevo').innerHTML = `<h2>${t('evolution')}</h2><div class="card" id="wchart">${S.weights.length ? (() => { const lw = [...S.weights].sort((a, b) => a.day < b.day ? -1 : 1).slice(-1)[0]; return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-size:28px">${fmt1(lw.kg)} kg</b><span class="muted small">${parseDay(lw.day).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span></div>`; })() : ''}${chartSVG()}${S.weights.length > 2 ? `<p class="muted small center" style="margin:4px 0 0">${t('mavg')}</p>` : ''}<p class="muted small center" style="margin:4px 0 0">${t('tapchart')}</p></div>${milestoneHTML()}
     <div class="card"><div class="field"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="nw" placeholder="${t('weighttoday')}"><span>kg</span><button class="btn" id="nws">${t('save')}</button></div>
     <div class="field" style="margin-top:10px"><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="decimal" id="gw" placeholder="${t('goalweight')}" value="${S.weightGoal > 0 ? S.weightGoal : ''}"><span>kg</span></div>
     ${S.weightGoal > 0 ? `<div class="row" style="border:0;margin-top:6px"><div class="grow">${t('wgdate')}</div><input type="checkbox" id="gdon" ${S.weightGoalDate ? 'checked' : ''} style="width:26px;height:26px"></div>
-      ${S.weightGoalDate ? `<div class="field"><span class="muted small" style="white-space:nowrap">${t('wgwhen')}</span><input type="date" id="gdate" value="${S.weightGoalDate}" min="${today()}"></div>${goalPaceHTML()}` : ''}` : ''}</div>
+      ${S.weightGoalDate ? `<div class="field"><span class="muted small" style="white-space:nowrap">${t('wgwhen')}</span><input type="date" id="gdate" value="${S.weightGoalDate}" min="${today()}"></div>${goalPaceHTML()}` : ''}` : ''}</div>`;
+  host.querySelector('#pwk').innerHTML = `${weekSummaryHTML()}
     <div class="card"><button class="row" style="width:100%;border:0" data-bf><span class="grow">${t('bodyfat')}${S.bodyfat.length ? `<div class="muted small">${fmt1(S.bodyfat.slice().sort((a, b) => a.day < b.day ? 1 : -1)[0].pct)} %</div>` : ''}</span><span class="muted">›</span></button></div>
     <div class="card"><button class="row" style="width:100%;border:0" data-pp><span class="grow">${t('pphotos')}<div class="muted small">${S.pphotos.length}</div></span><span class="muted">›</span></button></div>
 `;

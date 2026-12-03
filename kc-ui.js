@@ -44,9 +44,10 @@ const BC_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentCo
 class Picker {
   constructor(el, opts) { this.el = el; this.o = opts; this.q = ''; this.cat = 'Tot'; this.macro = null; this.mount(); }
   mount() {
-    this.el.innerHTML = `<div class="srow"><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}"></div>
+    this.el.innerHTML = `<div class="srow"><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}"><button class="bcbtn" data-ffav aria-label="${esc(t('favs'))}" style="font-size:24px">☆</button></div>
       <div class="chips" id="cats"></div><div id="res"></div>`;
     this.inp = this.el.querySelector('input[type=search]');
+    const fb = this.el.querySelector('[data-ffav]'); if (fb) fb.onclick = () => { const on = this.cat !== 'Favorits'; this.cat = on ? 'Favorits' : 'Tot'; this.showCats = false; fb.classList.toggle('on', on); fb.textContent = on ? '★' : '☆'; this.lim = 40; this.results(); };
     this.inp.oninput = () => {
       this.q = this.inp.value; this.lim = 40;
       const code = this.q.replace(/\D/g, '');
@@ -90,7 +91,7 @@ class Picker {
       return;
     }
     if (this.cat === 'Favorits') {
-      list = S.favs.map(foodById).filter(Boolean);
+      list = S.favs.map(foodById).filter(Boolean).filter(f => words.every(w => hay(f).includes(w)));
       html += list.length ? `<div class="card">${list.map(f => this.row(f)).join('')}</div>` : `<p class="muted center">${t('nofav')}</p>`;
     } else {
       list = base.filter(f => (this.cat === 'Tot' || f.category === this.cat) && words.every(w => hay(f).includes(w)));
@@ -102,8 +103,6 @@ class Picker {
         list = extra.concat(list);
       }
       if (shortcuts) {   // només els favorits (la resta es troba cercant o per categories)
-        const fav = S.favs.map(foodById).filter(Boolean);
-        html += `<h2>${t('favs')}</h2>` + (fav.length ? `<div class="card">${fav.map(f => this.row(f)).join('')}</div>` : `<div class="card center" style="padding:22px 16px"><div style="font-size:36px">☆</div><p class="muted small" style="margin:6px 0 0">${t('nofavh')}</p></div>`);
         const codes = S.custom.filter(f => String(f.id).startsWith('off-'));
         if (codes.length) html += `<details class="fold" data-codes ${Picker.codesOpen ? 'open' : ''}><summary>${t('codes')} · ${codes.length}</summary><div class="card">${codes.map(f => this.row(f)).join('')}</div></details>`;
       } else {
