@@ -61,6 +61,7 @@ const I = {
   backup: ['Còpia de seguretat', 'Backup', 'Copia de seguridad'], export: ['Exporta la còpia', 'Export backup', 'Exportar copia'], import: ['Restaura una còpia', 'Restore a backup', 'Restaurar una copia'],
   restored: ['Còpia restaurada.', 'Backup restored.', 'Copia restaurada.'], badfile: ['Fitxer no vàlid.', 'Invalid file.', 'Archivo no válido.'],
   csvt: ['Exporta a Excel (CSV)', 'Export to Excel (CSV)', 'Exportar a Excel (CSV)'], csvmeals: ['Àpats', 'Meals', 'Comidas'], csvweights: ['Pes', 'Weight', 'Peso'],
+  logout: ['Tanca la sessió', 'Log out', 'Cerrar sesión'], logoutask: ['Tancar la sessió? Les teves dades es queden en aquest mòbil i tornaràs a la pantalla de benvinguda.', 'Log out? Your data stays on this phone and you will go back to the welcome screen.', '¿Cerrar sesión? Tus datos se quedan en este móvil y volverás a la pantalla de bienvenida.'],
   clearall: ['Esborra totes les dades', 'Delete all data', 'Borrar todos los datos'], clearask: ['Esborrar totes les dades d’aquest mòbil? No es pot desfer.', 'Delete all data on this phone? This cannot be undone.', '¿Borrar todos los datos de este móvil? No se puede deshacer.'],
   legal: ['Avís i privacitat', 'Notice and privacy', 'Aviso y privacidad'],
   legalmed: ['Kcalma dona estimacions orientatives de calories i macros. No és un consell mèdic ni nutricional i no substitueix un professional. Els valors dels aliments són aproximats. Si tens una malaltia, estàs embarassada o tens un trastorn de l’alimentació, consulta un professional.', 'Kcalma gives approximate estimates of calories and macros. It is not medical or nutritional advice and does not replace a professional. Food values are approximate. If you have a medical condition, are pregnant or have an eating disorder, consult a professional.', 'Kcalma ofrece estimaciones orientativas de calorías y macros. No es consejo médico ni nutricional y no sustituye a un profesional. Los valores de los alimentos son aproximados. Si tienes una enfermedad, estás embarazada o tienes un trastorno alimentario, consulta a un profesional.'],
@@ -2146,6 +2147,7 @@ function settingsSheet() {
     <h2>${t('backup')}</h2><div class="card"><button class="row" style="width:100%" id="ex"><span class="grow">${t('export')}</span></button><label class="row" style="width:100%;cursor:pointer"><span class="grow">${t('import')}</span><input type="file" id="im" accept=".json,application/json" style="display:none"></label></div>
     <h2>${t('csvt')}</h2><div class="card"><button class="row" style="width:100%" id="c1"><span class="grow">${t('csvmeals')}</span></button><button class="row" style="width:100%" id="c2"><span class="grow">${t('csvweights')}</span></button></div>
     <h2>${t('legal')}</h2><div class="card small"><p>${t('legalmed')}</p><p>${t('legalpriv')}</p></div>
+ <button class="btn" id="lgo" style="width:100%;margin-top:10px">${t('logout')}</button>
     <button class="btn danger" id="clr" style="width:100%;margin-top:10px">${t('clearall')}</button>`, { onClose: render });
   const b = sh.body;
   b.querySelector('#nmb').onclick = () => actionSheet(S.name || t('nameq'), [{ label: t('editname'), run: () => {
@@ -2167,6 +2169,7 @@ function settingsSheet() {
   };
   b.querySelector('#c1').onclick = () => download('Kcalma-apats.csv', '﻿Data;Apat;Nom;Kcal;Proteina;Hidrats;Greixos\n' + [...S.meals].sort((a, c) => a.ts - c.ts).map(m => [m.day, m.type, '"' + m.title.replace(/"/g, '""') + '"', csvN(m.kcal), csvN(m.protein), csvN(m.carbs), csvN(m.fat)].join(';')).join('\n'), 'text/csv');
   b.querySelector('#c2').onclick = () => download('Kcalma-pes.csv', '﻿Data;Pes (kg)\n' + S.weights.map(w => `${w.day};${csvN(w.kg)}`).join('\n'), 'text/csv');
+  b.querySelector('#lgo').onclick = () => { if (!confirm(t('logoutask'))) return; S.account = null; S.onboarded = false; save(); sh.close(); render(); onboarding(false); };
   b.querySelector('#clr').onclick = () => { if (confirm(t('clearask'))) { S = DEFAULT(); save(); phClear(); sh.close(); render(); } };
 }
 
