@@ -14,6 +14,11 @@ function download(name, text, type) {
 }
 const csvN = n => String(Math.round(n * 10) / 10).replace('.', ',');
 function accountSheet(done) {
+  if (typeof cloudUser === 'function' && cloudUser()) {
+    const sh = openSheet(t('account'), `<div class="card"><div class="row"><span class="grow">${esc(cloudUser().email)}</span><b class="brand">✓</b></div></div><p class="muted small center">${t('synced')}</p><button class="btn primary" id="snow">${t('syncnow')}</button>`);
+    sh.body.querySelector('#snow').onclick = async () => { await cloudPush(); toast('✓ ' + t('synced')); sh.close(); done && done(); };
+    return;
+  }
   const sh = openSheet(t('account'), `<div class="card"><input type="email" id="ae" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}"><input type="password" id="ap" autocomplete="new-password" placeholder="${t('password')}" style="margin-top:8px"></div><button class="btn primary" id="aok">${t('save')}</button>`);
   sh.body.querySelector('#aok').onclick = async () => { S.account = S.account || {}; S.account.email = sh.body.querySelector('#ae').value.trim(); const pw = sh.body.querySelector('#ap').value; if (pw) S.account.h = await sha(pw); save(); sh.close(); done && done(); };
 }
@@ -57,7 +62,7 @@ function settingsSheet() {
   b.querySelector('#impd').onclick = importDietSheet;
   b.querySelector('#up').onchange = e => { S.usePantry = e.target.checked; save(); };
   b.querySelector('#ac').onchange = e => { S.autoConsume = e.target.checked; save(); };
-  b.querySelector('#lgo').onclick = () => { askConfirm(t('logoutask'), () => { S.account = null; S.onboarded = false; save(); sh.close(); render(); onboarding(false); }); };
+  b.querySelector('#lgo').onclick = () => { askConfirm(t('logoutask'), async () => { await cloudSignOut(); S.account = null; S.onboarded = false; save(); sh.close(); render(); onboarding(false); }); };
   b.querySelector('#clr').onclick = () => { askConfirm(t('clearask'), () => { S = DEFAULT(); save(); phClear(); sh.close(); render(); }); };
 }
 
@@ -115,7 +120,7 @@ function onboarding(redo) {
     const secAcc = `<div class="lbl">${t('yourname')}</div><input type="text" id="nm" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(S.name)}" placeholder="${t('yourname')}">
       <div class="lbl">${t('acctitle')}</div><input type="email" id="em" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}">
       <input type="password" id="pw" autocomplete="new-password" placeholder="${t('password')}" style="margin-top:8px">
-      <p class="muted small">${t('accnote')}</p>`;
+      <p class="muted small">${t('accnote')}</p>${cloudOn() ? `<button class="btn" id="hasacc" style="width:100%;padding:14px;margin-top:8px">${t('havacc')}</button>` : ''}`;
     const secBody = `<div class="lbl">${t('sex')}</div>${seg('sx', [['m', t('male')], ['f', t('female')]], P.sex)}
       <div class="field" style="gap:8px"><div style="flex:1"><div class="lbl" style="margin-top:0">${t('age')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="numeric" autocomplete="off" id="ag" value="${P.a}"></div>
         <div style="flex:1"><div class="lbl" style="margin-top:0">${t('height')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="decimal" autocomplete="off" id="hg" value="${P.h}"></div>
@@ -136,11 +141,12 @@ function onboarding(redo) {
     const canNext = step !== 2 || planValid(P);
     body.innerHTML = `<div class="welcome">${step === 1 && !redo ? `<img class="logo" src="icon-192.png" alt="">` : ''}<p class="muted small" style="margin:0">${t('wstep')} ${step - first + 1} / ${LAST - first + 1}</p><h1>${t('wt' + step)}</h1>${step === 1 ? `<p class="muted">${t('wsub')}</p>` : ''}</div>
       ${secs[step]}
-      ${step === LAST ? `<button class="btn primary" id="go" ${res ? '' : 'disabled'} style="margin-top:28px">${t('wp_apply')}</button><p class="muted small center">${t('wp_note')}</p><button class="btn" id="skip" style="width:100%;padding:14px">${redo ? t('cancel') : t('wnoapply')}</button>` : `<button class="btn primary" id="nx" ${canNext ? '' : 'disabled'} style="margin-top:28px">${t('wnext')}</button>`}
+      ${step === LAST ? `<button class="btn primary" id="go" ${res ? '' : 'disabled'} style="margin-top:28px">${t('wp_apply')}</button><p class="muted small center">${t('wp_note')}</p><button class="btn" id="skip" style="width:100%;padding:14px;margin-top:16px">${redo ? t('cancel') : t('wnoapply')}</button>` : `<button class="btn primary" id="nx" ${canNext ? '' : 'disabled'} style="margin-top:28px">${t('wnext')}</button>`}
       ${step > first ? `<button class="btn" id="bk" style="width:100%;padding:14px;margin-top:8px">${t('wback')}</button>` : ''}`;
     window.scrollTo(0, y);
     const grab = () => { const nm = body.querySelector('#nm'); if (nm) S.name = nm.value.trim(); const em = body.querySelector('#em'); if (em) { S.account = S.account || {}; S.account.email = em.value.trim(); const pw = body.querySelector('#pw'); if (pw && pw.value) S.account.pw = pw.value; } if (body.querySelector('#ag')) { P.a = Math.round(num(body.querySelector('#ag').value)); P.h = num(body.querySelector('#hg').value); P.w = num(body.querySelector('#wg').value); } };
-    const nx = body.querySelector('#nx'); if (nx) nx.onclick = () => { grab(); step++; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
+    const hasacc = body.querySelector('#hasacc'); if (hasacc) hasacc.onclick = () => { grab(); cloudSignInSheet(() => { if (S.onboarded) { sh.close(); render(); } else draw(); }); };
+    const nx = body.querySelector('#nx'); if (nx) nx.onclick = async () => { grab(); if (body.querySelector('#em') && cloudOn() && S.account && S.account.email && S.account.pw) { nx.disabled = true; const r = await cloudSignUp(S.account.email, S.account.pw); nx.disabled = false; if (r !== true) { toast(r); return; } delete S.account.pw; } step++; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
     const bk = body.querySelector('#bk'); if (bk) bk.onclick = () => { grab(); step--; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
     ['#ag', '#hg', '#wg'].forEach(q => body.querySelector(q) && (body.querySelector(q).onchange = () => { grab(); draw(); }));
     body.querySelectorAll('#sx [data-v]').forEach(b => b.onclick = () => { grab(); P.sex = b.dataset.v; draw(); });

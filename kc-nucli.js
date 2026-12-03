@@ -6,7 +6,7 @@ const DEFAULT = () => ({ lang: 'ca', name: '', goals: { kcal: 2250, protein: 140
 let S;
 try { S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = DEFAULT(); }
 if (S.onboarded === undefined || S.onboarded === false) { if (S.meals.length || S.weights.length || S.name) S.onboarded = true; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No s’ha pogut desar (memòria plena?)'); } }
+function save() { try { S.editedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); if (typeof cloudSchedule === 'function') cloudSchedule(); } catch (e) { toast('No s’ha pogut desar (memòria plena?)'); } }
 
 const HIDE_TXT = new Set(['shopemptyh', 'nofavh', 'nofavrec', 'cookempty', 'trainmk', 'trainfree2', 'noroutines', 'exemptyh', 'rtsh', 'shopcover', 'noweights', 'nosessions', 'exnone', 'pantryempty', 'shopempty', 'nofav', 'addedtoday', 'rtdelcat', 'dietmiss'].concat(['duphint', 'dupweekh', 'shopdaysh', 'quickhint', 'goalshint', 'install', 'wsub', 'actd', 'resulthint', 'wp_bodynote', 'wp_id', 'wp_note', 'wp_closs', 'wp_cgain', 'wp_ckeep', 'usepantryd', 'autoconsumed', 'exaddburnedd', 'plannothint', 'weekhint', 'fromplan', 'recnote', 'exceptionhint', 'rirhint', 'trainhint', 'openmonth', 'accnote', 'habhint', 'exlibraryh', 'impdieth', 'templh', 'orderhint', 'similarh', 'alth', 'sugnote', 'weekplanh', 'favpickh', 'rtsh2', 'keepawake', 'burnedhow', 'barcodehint']));
 const t = (k, ...a) => {

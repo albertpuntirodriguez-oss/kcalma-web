@@ -1,0 +1,61 @@
+'use strict';
+// ---------- Compte al núvol (Firebase): inici de sessió i còpia de les dades ----------
+const FB_CFG = { apiKey: 'AIzaSyAZOuAUH84m2giv5XYEMfgA6AOsQ-syy0g', authDomain: 'kcalma-app.firebaseapp.com', projectId: 'kcalma-app', storageBucket: 'kcalma-app.firebasestorage.app', messagingSenderId: '382958853037', appId: '1:382958853037:web:b3d2920c9351e5ba06df24' };
+let FBA = null, FBD = null, cloudTimer = null, cloudBusy = false;
+try { if (window.firebase) { firebase.initializeApp(FB_CFG); FBA = firebase.auth(); FBD = firebase.firestore(); } } catch (e) { FBA = FBD = null; }
+const cloudOn = () => !!(FBA && FBD);
+const cloudUser = () => (FBA && FBA.currentUser) || null;
+const cloudErr = e => {
+  const c = (e && e.code) || '';
+  if (c.includes('email-already-in-use')) return t('c_inuse');
+  if (c.includes('weak-password')) return t('c_weak');
+  if (c.includes('invalid-email')) return t('c_bademail');
+  if (c.includes('network')) return t('c_net');
+  if (c.includes('too-many')) return t('c_many');
+  return t('c_bad');
+};
+async function cloudSignUp(email, pw) {
+  if (!cloudOn()) return t('c_net');
+  try { if (cloudUser() && cloudUser().email === email) return true; await FBA.createUserWithEmailAndPassword(email, pw); await cloudPush(); return true; } catch (e) { return cloudErr(e); }
+}
+async function cloudSignIn(email, pw) {
+  if (!cloudOn()) return t('c_net');
+  try { await FBA.signInWithEmailAndPassword(email, pw); return true; } catch (e) { return cloudErr(e); }
+}
+async function cloudSignOut() { try { if (cloudUser()) { await cloudPush(); await FBA.signOut(); } } catch (e) {} }
+function cloudPayload() { return JSON.stringify(Object.assign({}, S, { account: null })); }
+async function cloudPush() {
+  const u = cloudUser(); if (!u || cloudBusy) return;
+  const s = cloudPayload(); if (s.length > 950000) { toast(t('c_big')); return; }
+  try { await FBD.collection('users').doc(u.uid).set({ s, t: S.editedAt || Date.now() }); } catch (e) {}
+}
+function cloudSchedule() { if (!cloudUser()) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudPush, 2500); }
+// Baixa les dades del núvol. force: les aplica sempre; si no, només si són més noves que les d'aquest mòbil.
+async function cloudPull(force) {
+  const u = cloudUser(); if (!u) return false;
+  try {
+    const d = await FBD.collection('users').doc(u.uid).get();
+    if (!d.exists) { await cloudPush(); return false; }
+    const c = d.data(); if (!force && !(c.t > (S.editedAt || 0))) { if ((S.editedAt || 0) > c.t) cloudSchedule(); return false; }
+    cloudBusy = true;
+    const acc = S.account; S = Object.assign(DEFAULT(), JSON.parse(c.s), { account: acc || { email: u.email } }); S.editedAt = c.t; S.onboarded = true;
+    localStorage.setItem(KEY, JSON.stringify(S)); cloudBusy = false;
+    if (typeof normAll === 'function') normAll();
+    render(); return true;
+  } catch (e) { cloudBusy = false; return false; }
+}
+function cloudSignInSheet(done) {
+  const sh = openSheet(t('signin'), `<div class="card"><input type="email" id="se" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}"><input type="password" id="sp" autocomplete="current-password" placeholder="${t('password')}" style="margin-top:8px"></div><div class="muted small center" id="serr" style="color:var(--red)"></div><button class="btn primary" id="sok">${t('signin')}</button>`);
+  const go = sh.body.querySelector('#sok');
+  go.onclick = async () => {
+    const em = sh.body.querySelector('#se').value.trim(), pw = sh.body.querySelector('#sp').value; if (!em || !pw) return;
+    go.disabled = true; const r = await cloudSignIn(em, pw);
+    if (r !== true) { sh.body.querySelector('#serr').textContent = r; go.disabled = false; return; }
+    S.account = S.account || {}; S.account.email = em; delete S.account.pw;
+    await cloudPull(true); save(); sh.close(); done && done();
+  };
+}
+if (cloudOn()) {
+  FBA.onAuthStateChanged(u => { if (u) cloudPull(false); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudPull(false); });
+}
