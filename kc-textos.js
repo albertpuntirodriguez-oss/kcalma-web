@@ -121,6 +121,7 @@ const I = {
   eatenx: ['Has menjat %s kcal', 'You ate %s kcal', 'Has comido %s kcal'],
   expires: ['Caduca', 'Expires', 'Caduca'],
   account: ['Compte', 'Account', 'Cuenta'],
+  codes: ['Codis', 'Codes', 'Códigos'],
   more: ['Més', 'More', 'Más'],
   homeitems: ['Casa i neteja', 'Home & cleaning', 'Casa y limpieza'], homeown: ['Un altre producte', 'Another item', 'Otro producto'],
   shoptitle: ['Llista de la compra', 'Shopping list', 'Lista de la compra'], pantry: ['El meu rebost', 'My pantry', 'Mi despensa'],

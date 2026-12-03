@@ -104,6 +104,8 @@ class Picker {
       if (shortcuts) {   // només els favorits (la resta es troba cercant o per categories)
         const fav = S.favs.map(foodById).filter(Boolean);
         html += `<h2>${t('favs')}</h2>` + (fav.length ? `<div class="card">${fav.map(f => this.row(f)).join('')}</div>` : `<div class="card center" style="padding:22px 16px"><div style="font-size:36px">☆</div><p class="muted small" style="margin:6px 0 0">${t('nofavh')}</p></div>`);
+        const codes = S.custom.filter(f => String(f.id).startsWith('off-'));
+        if (codes.length) html += `<details class="fold" data-codes ${Picker.codesOpen ? 'open' : ''}><summary>${t('codes')} · ${codes.length}</summary><div class="card">${codes.map(f => this.row(f)).join('')}</div></details>`;
       } else {
         this.lim = this.lim || 40; html += `<div class="card">${list.length ? list.slice(0, this.lim).map(f => this.row(f)).join('') : `<p class="muted center">${t('none')}</p>`}${list.length > this.lim ? `<button class="row" style="width:100%" data-more><span class="grow brand center">${t('showmore')} (${list.length - this.lim})</span></button>` : ''}</div>`;
       }
@@ -115,6 +117,7 @@ class Picker {
     const offb = res.querySelector('#offb'); if (offb) { offb.onclick = () => this.off(); clearTimeout(this.offT); this.offT = setTimeout(() => { if (this.q.trim() === this.q.trim() && navigator.onLine) this.off(true); }, 1100); }
     res.querySelectorAll('[data-f]').forEach(r => r.onclick = e => { if (e.target.closest('[data-star]')) return; this.o.onPick(foodById(r.dataset.f)); });
     res.querySelectorAll('[data-star]').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.star, i = S.favs.indexOf(id); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(id); save(); this.results(); });
+    const dc = res.querySelector('[data-codes]'); if (dc) dc.ontoggle = () => { Picker.codesOpen = dc.open; };
     const mo = res.querySelector('[data-more]'); if (mo) mo.onclick = () => { this.lim += 60; this.results(); };
     const cb = res.querySelector('[data-catall]'); if (cb) cb.onclick = () => { this.cat = 'Tot'; this.showCats = true; this.results(); };
     const idb = res.querySelector('[data-impdiet]'); if (idb) idb.onclick = importDietSheet;
