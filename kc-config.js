@@ -62,7 +62,7 @@ function settingsSheet() {
   b.querySelector('#impd').onclick = importDietSheet;
   b.querySelector('#up').onchange = e => { S.usePantry = e.target.checked; save(); };
   b.querySelector('#ac').onchange = e => { S.autoConsume = e.target.checked; save(); };
-  b.querySelector('#lgo').onclick = () => { askConfirm(t('logoutask'), async () => { await cloudSignOut(); S.account = null; S.onboarded = false; save(); sh.close(); render(); onboarding(false); }); };
+  b.querySelector('#lgo').onclick = () => { askConfirm(t('logoutask'), async () => { const was = !!(typeof cloudUser === 'function' && cloudUser()); if (!(await cloudSignOut())) { toast(t('c_net')); return; } if (was) { const lg = S.lang; S = DEFAULT(); S.lang = lg; } else { S.account = null; S.onboarded = false; } S.loggedOut = true; save(); sh.close(); render(); onboarding(false); }); };
   b.querySelector('#clr').onclick = () => { askConfirm(t('clearask'), () => { S = DEFAULT(); save(); phClear(); sh.close(); render(); }); };
 }
 
@@ -147,7 +147,14 @@ function onboarding(redo) {
     const grab = () => { const nm = body.querySelector('#nm'); if (nm) S.name = nm.value.trim(); const em = body.querySelector('#em'); if (em) { S.account = S.account || {}; S.account.email = em.value.trim(); const pw = body.querySelector('#pw'); if (pw && pw.value) S.account.pw = pw.value; } if (body.querySelector('#ag')) { P.a = Math.round(num(body.querySelector('#ag').value)); P.h = num(body.querySelector('#hg').value); P.w = num(body.querySelector('#wg').value); } };
     const hasacc = body.querySelector('#hasacc'); if (hasacc) hasacc.onclick = () => { grab(); cloudSignInSheet(() => { if (S.onboarded) { sh.close(); render(); } else draw(); }); };
     const gb = body.querySelector('#gglbtn'); if (gb) gb.onclick = async () => { grab(); gb.disabled = true; const r = await cloudGoogle(); gb.disabled = false; if (r !== true) { if (r) toast(r); return; } await cloudPull(true); const u = cloudUser(); S.account = S.account || {}; S.account.email = u.email; delete S.account.pw; if (!S.name && u.displayName) S.name = u.displayName.split(' ')[0]; save(); if (S.onboarded) { sh.close(); render(); } else { step++; draw(); } };
-    const nx = body.querySelector('#nx'); if (nx) nx.onclick = async () => { grab(); if (body.querySelector('#em') && cloudOn() && S.account && S.account.email && S.account.pw) { nx.disabled = true; const r = await cloudSignUp(S.account.email, S.account.pw); nx.disabled = false; if (r !== true) { toast(r); return; } delete S.account.pw; } step++; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
+    const nx = body.querySelector('#nx'); if (nx) nx.onclick = async () => { grab(); if (body.querySelector('#em') && !(typeof cloudUser === 'function' && cloudUser())) {
+      const em = S.account && S.account.email, pw = S.account && S.account.pw;
+      if (!em || !pw) { toast(t('c_need')); return; }
+      if (!cloudOn()) { toast(t('c_net')); return; }
+      nx.disabled = true; const r = await cloudSignUp(em, pw); nx.disabled = false;
+      if (r !== true) { if (r === t('c_inuse')) { toast(r); cloudSignInSheet(() => { if (S.onboarded) { sh.close(); render(); } else { step++; draw(); } }, pw); } else toast(r); return; }
+      delete S.account.pw;
+    } step++; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
     const bk = body.querySelector('#bk'); if (bk) bk.onclick = () => { grab(); step--; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
     ['#ag', '#hg', '#wg'].forEach(q => body.querySelector(q) && (body.querySelector(q).onchange = () => { grab(); draw(); }));
     body.querySelectorAll('#sx [data-v]').forEach(b => b.onclick = () => { grab(); P.sex = b.dataset.v; draw(); });
