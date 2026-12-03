@@ -61,6 +61,8 @@ const I = {
   backup: ['Còpia de seguretat', 'Backup', 'Copia de seguridad'], export: ['Exporta la còpia', 'Export backup', 'Exportar copia'], import: ['Restaura una còpia', 'Restore a backup', 'Restaurar una copia'],
   restored: ['Còpia restaurada.', 'Backup restored.', 'Copia restaurada.'], badfile: ['Fitxer no vàlid.', 'Invalid file.', 'Archivo no válido.'],
   csvt: ['Exporta a Excel (CSV)', 'Export to Excel (CSV)', 'Exportar a Excel (CSV)'], csvmeals: ['Àpats', 'Meals', 'Comidas'], csvweights: ['Pes', 'Weight', 'Peso'],
+  wnext: ['Següent', 'Next', 'Siguiente'], wback: ['Enrere', 'Back', 'Atrás'], wnoapply: ['No aplicar el pla', 'Don’t apply the plan', 'No aplicar el plan'], wstep: ['Pas', 'Step', 'Paso'],
+  wt1: ['Crea el teu compte', 'Create your account', 'Crea tu cuenta'], wt2: ['Explica’ns de tu', 'Tell us about you', 'Cuéntanos de ti'], wt3: ['El teu dia a dia', 'Your daily activity', 'Tu día a día'], wt4: ['El teu propòsit', 'Your goal', 'Tu objetivo'], wt5: ['El teu objectiu diari', 'Your daily target', 'Tu objetivo diario'],
   logout: ['Tanca la sessió', 'Log out', 'Cerrar sesión'], logoutask: ['Tancar la sessió? Les teves dades es queden en aquest mòbil i tornaràs a la pantalla de benvinguda.', 'Log out? Your data stays on this phone and you will go back to the welcome screen.', '¿Cerrar sesión? Tus datos se quedan en este móvil y volverás a la pantalla de bienvenida.'],
   clearall: ['Esborra totes les dades', 'Delete all data', 'Borrar todos los datos'], clearask: ['Esborrar totes les dades d’aquest mòbil? No es pot desfer.', 'Delete all data on this phone? This cannot be undone.', '¿Borrar todos los datos de este móvil? No se puede deshacer.'],
   legal: ['Avís i privacitat', 'Notice and privacy', 'Aviso y privacidad'],
@@ -2206,7 +2208,7 @@ function planCalc(p) {
 const planValid = p => p.a >= 14 && p.a <= 90 && p.h >= 120 && p.h <= 230 && p.w >= 30 && p.w <= 250 && p.days >= 0 && p.days <= 14;
 const sha = async x => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)); return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } };
 function onboarding(redo) {
-  const D = { sex: 'm', a: 25, h: 175, w: 75, bodyFat: null, job: 0, days: 3, counts: [3, 0, 0, 0, 0], mins: [60, 60, 60, 60, 60], ints: [1, 1, 1, 1, 1], goal: 1, pace: 1 };
+  const D = { sex: 'm', a: 25, h: 175, w: 75, bodyFat: null, job: 0, days: 3, counts: [0, 0, 0, 0, 0], mins: [60, 60, 60, 60, 60], ints: [1, 1, 1, 1, 1], goal: 1, pace: 1 };
   const P = Object.assign(D, S.profile || {});
   P.counts = (P.counts || D.counts).slice(); P.mins = (P.mins || D.mins).slice(); P.ints = (P.ints || D.ints).slice();
   if (!S.profile && latestWeight()) P.w = latestWeight();
@@ -2215,6 +2217,7 @@ function onboarding(redo) {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   const stepper = (id, val, label) => `<div class="row" style="border:0;padding:6px 0"><div class="grow">${label}</div><div class="step"><button data-st="${id}" data-d="-1">−</button><b>${val}</b><button data-st="${id}" data-d="1">＋</button></div></div>`;
   const assigned = () => Math.min(P.counts.reduce((a, b) => a + b, 0), P.days);
+  let step = redo ? 2 : 1; const LAST = 5;
   const draw = () => {
     const keep = body.scrollTop; const y = window.scrollY;
     const sx = P.sex === 'f' ? 'f' : 'm';
@@ -2223,33 +2226,37 @@ function onboarding(redo) {
       return stepper('c' + k, n, `<span style="font-weight:${n > 0 ? 700 : 400}">${t('wp_t' + k)}</span>`) + (n > 0 ? `${stepper('m' + k, (P.mins[k] || 60) + ' min', `<span class="small">${t('wp_minutes')}</span>`)}${seg('i' + k, [0, 1, 2].map(i => [i, t('wp_i' + i)]), P.ints[k] ?? 1)}` : '');
     }).join('');
     const res = planValid(P) ? planCalc(P) : null;
-    body.innerHTML = `<div class="welcome">${redo ? '' : `<img class="logo" src="icon-192.png" alt="">`}<h1>${redo ? t('plan') : t('wtitle')}</h1><p class="muted">${t('wsub')}</p></div>
-      ${redo ? '' : `<div class="lbl">${t('yourname')}</div><input type="text" id="nm" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(S.name)}" placeholder="${t('yourname')}">
+    const secAcc = `<div class="lbl">${t('yourname')}</div><input type="text" id="nm" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(S.name)}" placeholder="${t('yourname')}">
       <div class="lbl">${t('acctitle')}</div><input type="email" id="em" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}">
       <input type="password" id="pw" autocomplete="new-password" placeholder="${t('password')}" style="margin-top:8px">
-      <p class="muted small">${t('accnote')}</p>`}
-      <div class="lbl">${t('sex')}</div>${seg('sx', [['m', t('male')], ['f', t('female')]], P.sex)}
+      <p class="muted small">${t('accnote')}</p>`;
+    const secBody = `<div class="lbl">${t('sex')}</div>${seg('sx', [['m', t('male')], ['f', t('female')]], P.sex)}
       <div class="field" style="gap:8px"><div style="flex:1"><div class="lbl" style="margin-top:0">${t('age')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="numeric" autocomplete="off" id="ag" value="${P.a}"></div>
         <div style="flex:1"><div class="lbl" style="margin-top:0">${t('height')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="decimal" autocomplete="off" id="hg" value="${P.h}"></div>
         <div style="flex:1"><div class="lbl" style="margin-top:0">${t('weightkg')}</div><input class="numbox" style="width:100%!important" type="text" inputmode="decimal" autocomplete="off" id="wg" value="${P.w}"></div></div>
       <div class="lbl">${t('wp_body')}</div>
       <div class="bodies">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<button class="bodyc ${P.bodyIdx === i ? 'on' : ''}" data-b="${i}"><img src="body-${sx}${i + 1}.png" alt=""><b>${i + 1}</b><span>${t('bf' + i + (sx === 'f' ? 'f' : ''))}</span></button>`).join('')}</div>
       <button class="row" style="width:100%;border:0" data-b="-1"><span class="grow">${t('wp_bodyunknown')}</span>${P.bodyFat == null ? '<b class="brand">✓</b>' : ''}</button>
-      <p class="muted small">${t('wp_bodynote')}</p>
-      <div class="lbl">${t('wp_job')}</div>${[0, 1, 2].map(j => `<button class="row" style="width:100%" data-j="${j}"><span class="grow">${t('wp_j' + j)}</span>${P.job === j ? '<b class="brand">✓</b>' : ''}</button>`).join('')}
-      <div class="lbl">${t('wp_days')}</div>
-      <div class="card" style="margin-bottom:0">${stepper('days', P.days + ' ' + t('wp_sessions'), '')}${P.days > 0 ? types + `<p class="small ${assigned() === P.days ? 'brand' : 'muted'}" style="margin:6px 0">${t('wp_assigned')}: ${assigned()} / ${P.days}</p><p class="muted small" style="white-space:pre-line;margin:4px 0 0">${t('wp_id')}</p>` : ''}</div>
-      <div class="lbl">${t('wp_goal')}</div>${[0, 1, 2, 3].map(g => `<button class="row" style="width:100%" data-g="${g}"><span class="grow">${t('wp_g' + g)}</span>${P.goal === g ? '<b class="brand">✓</b>' : ''}</button>`).join('')}
-      ${P.goal !== 2 ? `<div class="lbl">${t('wp_pace')}</div>${seg('pc', [0, 1, 2].map(i => [i, t('wp_p' + i)]), P.pace)}` : ''}
-      ${res ? `<div class="lbl">${t('wp_result')}</div><div class="card center"><div class="big" style="font-size:42px;font-weight:800">${res.kcal} <span style="font-size:18px">kcal</span></div>
+      <p class="muted small">${t('wp_bodynote')}</p>`;
+    const secAct = `<div class="lbl">${t('wp_job')}</div>${[0, 1, 2].map(j => `<button class="row" style="width:100%" data-j="${j}"><span class="grow">${t('wp_j' + j)}</span>${P.job === j ? '<b class="brand">✓</b>' : ''}</button>`).join('')}
+      <div class="lbl">${t('wp_days')}</div><div class="card" style="margin-bottom:0">${stepper('days', P.days + ' ' + t('wp_sessions'), '')}</div>`;
+    const secGoal = `<div class="lbl">${t('wp_goal')}</div>${[0, 1, 2, 3].map(g => `<button class="row" style="width:100%" data-g="${g}"><span class="grow">${t('wp_g' + g)}</span>${P.goal === g ? '<b class="brand">✓</b>' : ''}</button>`).join('')}
+      ${P.goal !== 2 ? `<div class="lbl">${t('wp_pace')}</div>${seg('pc', [0, 1, 2].map(i => [i, t('wp_p' + i)]), P.pace)}` : ''}`;
+    const secRes = res ? `<div class="card center"><div class="big" style="font-size:42px;font-weight:800">${res.kcal} <span style="font-size:18px">kcal</span></div>
         <div class="stats" style="justify-content:center"><div>${res.protein} g<span>${t('protein')}</span></div><div>${res.carbs} g<span>${t('carbs')}</span></div><div>${res.fat} g<span>${t('fat')}</span></div></div>
-        <p class="muted small" style="margin:0">${t(isLoss(P.goal) ? 'wp_closs' : P.goal === 3 ? 'wp_cgain' : 'wp_ckeep')}</p></div>` : `<p class="red small center">${t('needdata')}</p>`}
-      <button class="btn primary" id="go" ${res ? '' : 'disabled'}>${t('wp_apply')}</button>
-      <p class="muted small center">${t('wp_note')}</p>
-      <button class="btn" id="skip" style="width:100%;padding:14px">${redo ? t('cancel') : t('later')}</button>`;
+        <p class="muted small" style="margin:0">${t(isLoss(P.goal) ? 'wp_closs' : P.goal === 3 ? 'wp_cgain' : 'wp_ckeep')}</p></div>` : `<p class="red small center">${t('needdata')}</p>`;
+    const secs = { 1: secAcc, 2: secBody, 3: secAct, 4: secGoal, 5: secRes };
+    const first = redo ? 2 : 1;
+    const canNext = step !== 2 || planValid(P);
+    body.innerHTML = `<div class="welcome">${step === 1 && !redo ? `<img class="logo" src="icon-192.png" alt="">` : ''}<p class="muted small" style="margin:0">${t('wstep')} ${step - first + 1} / ${LAST - first + 1}</p><h1>${t('wt' + step)}</h1>${step === 1 ? `<p class="muted">${t('wsub')}</p>` : ''}</div>
+      ${secs[step]}
+      ${step === LAST ? `<button class="btn primary" id="go" ${res ? '' : 'disabled'}>${t('wp_apply')}</button><p class="muted small center">${t('wp_note')}</p><button class="btn" id="skip" style="width:100%;padding:14px">${redo ? t('cancel') : t('wnoapply')}</button>` : `<button class="btn primary" id="nx" ${canNext ? '' : 'disabled'}>${t('wnext')}</button>`}
+      ${step > first ? `<button class="btn" id="bk" style="width:100%;padding:14px;margin-top:8px">${t('wback')}</button>` : ''}`;
     window.scrollTo(0, y);
-    const grab = () => { const nm = body.querySelector('#nm'); if (nm) S.name = nm.value.trim(); const em = body.querySelector('#em'); if (em) { S.account = S.account || {}; S.account.email = em.value.trim(); const pw = body.querySelector('#pw'); if (pw && pw.value) S.account.pw = pw.value; } P.a = Math.round(num(body.querySelector('#ag').value)); P.h = num(body.querySelector('#hg').value); P.w = num(body.querySelector('#wg').value); };
-    ['#ag', '#hg', '#wg'].forEach(q => body.querySelector(q).onchange = () => { grab(); draw(); });
+    const grab = () => { const nm = body.querySelector('#nm'); if (nm) S.name = nm.value.trim(); const em = body.querySelector('#em'); if (em) { S.account = S.account || {}; S.account.email = em.value.trim(); const pw = body.querySelector('#pw'); if (pw && pw.value) S.account.pw = pw.value; } if (body.querySelector('#ag')) { P.a = Math.round(num(body.querySelector('#ag').value)); P.h = num(body.querySelector('#hg').value); P.w = num(body.querySelector('#wg').value); } };
+    const nx = body.querySelector('#nx'); if (nx) nx.onclick = () => { grab(); step++; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
+    const bk = body.querySelector('#bk'); if (bk) bk.onclick = () => { grab(); step--; body.scrollTop = 0; window.scrollTo(0, 0); draw(); };
+    ['#ag', '#hg', '#wg'].forEach(q => body.querySelector(q) && (body.querySelector(q).onchange = () => { grab(); draw(); }));
     body.querySelectorAll('#sx [data-v]').forEach(b => b.onclick = () => { grab(); P.sex = b.dataset.v; draw(); });
     body.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { grab(); const i = +b.dataset.b; P.bodyFat = i < 0 ? null : BODYFAT[i]; P.bodyIdx = i < 0 ? null : i; draw(); });
     body.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { grab(); P.job = +b.dataset.j; draw(); });
@@ -2263,8 +2270,8 @@ function onboarding(redo) {
       else if (id[0] === 'm') { const k = +id.slice(1); P.mins[k] = Math.max(15, Math.min((P.mins[k] || 60) + 15 * d, 300)); }
       draw();
     });
-    body.querySelector('#skip').onclick = () => { grab(); S.onboarded = true; const fin = () => { save(); sh.close(); render(); }; if (S.account && S.account.pw) { const pw = S.account.pw; delete S.account.pw; sha(pw).then(h => { S.account.h = h; fin(); }); } else fin(); };
-    body.querySelector('#go').onclick = () => {
+    if (step === LAST) body.querySelector('#skip').onclick = () => { grab(); S.onboarded = true; const fin = () => { save(); sh.close(); render(); }; if (S.account && S.account.pw) { const pw = S.account.pw; delete S.account.pw; sha(pw).then(h => { S.account.h = h; fin(); }); } else fin(); };
+    if (step === LAST) body.querySelector('#go').onclick = () => {
       grab(); if (!planValid(P)) { draw(); return; }
       S.goals = planCalc(P); S.profile = JSON.parse(JSON.stringify(P)); S.onboarded = true;
       setWeight(today(), P.w);
