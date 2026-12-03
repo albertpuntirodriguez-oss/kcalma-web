@@ -29,7 +29,7 @@ const I = {
   cancel: ['Cancel·la', 'Cancel', 'Cancelar'], close: ['Tanca', 'Close', 'Cerrar'], done: ['Fet', 'Done', 'Hecho'], save: ['Desa', 'Save', 'Guardar'],
   delete: ['Esborra', 'Delete', 'Borrar'], deleted: ['Esborrat', 'Deleted', 'Borrado'], undo: ['Desfés', 'Undo', 'Deshacer'],
   copied: ['Copiat', 'Copied', 'Copiado'], saved: ['Desat', 'Saved', 'Guardado'],
-  search: ['Busca per nom…', 'Search by name…', 'Busca por nombre…'], all: ['Tot', 'All', 'Todo'], favs: ['Favorits', 'Favorites', 'Favoritos'],
+  search: ['Busca per nom o codi de barres…', 'Search by name or barcode…', 'Busca por nombre o código de barras…'], all: ['Tot', 'All', 'Todo'], favs: ['Favorits', 'Favorites', 'Favoritos'],
   recents: ['Recents', 'Recent', 'Recientes'], table: ['La meva taula', 'My table', 'Mi tabla'], none: ['Cap resultat.', 'No results.', 'Sin resultados.'],
   nofav: ['Encara no tens favorits. Toca l’estrella dins un aliment.', 'No favorites yet. Tap the star inside a food.', 'Aún no tienes favoritos. Toca la estrella dentro de un alimento.'],
   'cat.Carn': ['Carn', 'Meat', 'Carne'], 'cat.Peix': ['Peix', 'Fish', 'Pescado'], 'cat.Embotits': ['Embotits', 'Cold cuts', 'Embutidos'],
@@ -653,15 +653,13 @@ const BC_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentCo
 class Picker {
   constructor(el, opts) { this.el = el; this.o = opts; this.q = ''; this.cat = 'Tot'; this.macro = null; this.mount(); }
   mount() {
-    this.el.innerHTML = `<div class="srow"><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}">${this.o.noScan ? '' : `<button class="bcbtn" id="scanb" aria-label="${esc(t('scan'))}">${BC_ICON}</button>`}</div>
+    this.el.innerHTML = `<div class="srow"><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('search'))}"></div>
       <div class="chips" id="cats"></div><div id="res"></div>`;
-    this.inp = this.el.querySelector('input[type=search]'); this.bc = false;
-    const sb = this.el.querySelector('#scanb');
-    if (sb) sb.onclick = () => { this.bc = !this.bc; sb.classList.toggle('on', this.bc); this.inp.inputMode = this.bc ? 'numeric' : 'search'; this.inp.value = ''; this.q = ''; this.results(); this.inp.blur(); setTimeout(() => this.inp.focus(), 50); };
+    this.inp = this.el.querySelector('input[type=search]');
     this.inp.oninput = () => {
       this.q = this.inp.value; this.lim = 40;
       const code = this.q.replace(/\D/g, '');
-      if (sb && (this.bc || /^\d+$/.test(this.q.trim())) && code.length >= 8) { clearTimeout(this.bt); this.bt = setTimeout(() => this.barcode(code), 350); return; }
+      if (/^\d+$/.test(this.q.trim()) && code.length >= 8) { clearTimeout(this.bt); this.bt = setTimeout(() => this.barcode(code), 350); return; }
       this.results();
     };
     this.chips(); this.results();
@@ -674,7 +672,7 @@ class Picker {
   }
   async barcode(code) {
     const res = this.el.querySelector('#res'); res.innerHTML = `<p class="muted center">${t('searching')}</p>`;
-    try { const f = await offProduct(code); if (this.inp.value.replace(/\D/g, '') !== code) return; if (f) this.o.onPick(keepFood(f)); else res.innerHTML = `<p class="muted center">${t('notfound')}</p>`; }
+    try { const loc = foodById('off-' + code); if (loc) { this.o.onPick(loc); return; } const f = await offProduct(code); if (this.inp.value.replace(/\D/g, '') !== code) return; if (f) this.o.onPick(keepFood(f)); else res.innerHTML = `<p class="muted center">${t('notfound')}</p>`; }
     catch (e) { res.innerHTML = `<p class="muted center">${t('offfail')}</p>`; }
   }
   async off(auto) {

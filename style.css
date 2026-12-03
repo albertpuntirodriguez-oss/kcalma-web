@@ -188,3 +188,6 @@ details.fold > summary { list-style: none; cursor: pointer; font-size: 13px; col
 details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary::after { content: '›'; font-size: 20px; transition: transform .2s; }
 details.fold[open] > summary::after { transform: rotate(90deg); }
+
+details.fold > summary { background: var(--card); color: var(--text); font-size: 16px; font-weight: 600; margin: 0 0 8px; padding: 14px 16px; border-radius: 16px; }
+details.fold > summary::after { color: var(--muted); }
