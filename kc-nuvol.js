@@ -16,11 +16,16 @@ const cloudErr = e => {
 };
 async function cloudSignUp(email, pw) {
   if (!cloudOn()) return t('c_net');
-  try { if (cloudUser() && cloudUser().email === email) return true; await FBA.createUserWithEmailAndPassword(email, pw); await cloudPush(); return true; } catch (e) { return cloudErr(e); }
+  try { if (cloudUser() && cloudUser().email === email) return true; const c = await FBA.createUserWithEmailAndPassword(email, pw); try { FBA.languageCode = S.lang || 'ca'; await c.user.sendEmailVerification(); } catch (e) {} await cloudPush(); return true; } catch (e) { return cloudErr(e); }
 }
 async function cloudSignIn(email, pw) {
   if (!cloudOn()) return t('c_net');
   try { await FBA.signInWithEmailAndPassword(email, pw); return true; } catch (e) { return cloudErr(e); }
+}
+async function cloudGoogle() {
+  if (!cloudOn()) return t('c_net');
+  try { await FBA.signInWithPopup(new firebase.auth.GoogleAuthProvider()); return true; }
+  catch (e) { const c = (e && e.code) || ''; if (c.includes('popup-closed') || c.includes('cancelled')) return ''; if (c.includes('popup-blocked')) return t('c_popup'); return cloudErr(e); }
 }
 async function cloudSignOut() { try { if (cloudUser()) { await cloudPush(); await FBA.signOut(); } } catch (e) {} }
 function cloudPayload() { return JSON.stringify(Object.assign({}, S, { account: null })); }
@@ -45,7 +50,9 @@ async function cloudPull(force) {
   } catch (e) { cloudBusy = false; return false; }
 }
 function cloudSignInSheet(done) {
-  const sh = openSheet(t('signin'), `<div class="card"><input type="email" id="se" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}"><input type="password" id="sp" autocomplete="current-password" placeholder="${t('password')}" style="margin-top:8px"></div><div class="muted small center" id="serr" style="color:var(--red)"></div><button class="btn primary" id="sok">${t('signin')}</button>`);
+  const sh = openSheet(t('signin'), `<div class="card"><input type="email" id="se" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((S.account || {}).email || '')}" placeholder="${t('email')}"><input type="password" id="sp" autocomplete="current-password" placeholder="${t('password')}" style="margin-top:8px"></div><div class="muted small center" id="serr" style="color:var(--red)"></div><button class="btn primary" id="sok">${t('signin')}</button><button class="btn" id="sgl" style="width:100%;margin-top:10px">${t('google')}</button><button id="sforgot" style="display:block;width:100%;background:none;border:0;color:var(--accent);font:inherit;padding:14px 0 4px;cursor:pointer">${t('forgot')}</button>`);
+  sh.body.querySelector('#sforgot').onclick = async () => { const em = sh.body.querySelector('#se').value.trim(); const er = sh.body.querySelector('#serr'); if (!em) { er.textContent = t('c_bademail'); return; } try { FBA.languageCode = S.lang || 'ca'; await FBA.sendPasswordResetEmail(em); er.style.color = 'var(--text)'; er.textContent = t('c_resetsent'); } catch (e) { er.style.color = 'var(--red)'; er.textContent = cloudErr(e); } };
+  sh.body.querySelector('#sgl').onclick = async () => { const r = await cloudGoogle(); if (r !== true) { sh.body.querySelector('#serr').textContent = r; return; } const u = cloudUser(); S.account = S.account || {}; S.account.email = u.email; await cloudPull(true); save(); sh.close(); done && done(); };
   const go = sh.body.querySelector('#sok');
   go.onclick = async () => {
     const em = sh.body.querySelector('#se').value.trim(), pw = sh.body.querySelector('#sp').value; if (!em || !pw) return;

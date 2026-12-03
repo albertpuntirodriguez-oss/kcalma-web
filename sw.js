@@ -1,5 +1,5 @@
 // Fa que Kcalma funcioni sense connexió: guarda els fitxers de l'app.
-const CACHE = 'kcalma-v116';
+const CACHE = 'kcalma-v118';
 const BASE = ['./', 'index.html', 'style.css', 'kc-textos.js', 'kc-nucli.js', 'kc-ui.js', 'kc-principal.js', 'kc-menjar.js', 'kc-compra.js', 'kc-exercici.js', 'kc-perfil.js', 'kc-nuvol.js', 'kc-config.js', 'foods.json', 'recipes.json', 'servings.json', 'exinfo.json', 'zxing.min.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const BODY = ['m', 'f'].flatMap(g => [1, 2, 3, 4, 5, 6, 7, 8].map(i => `body-${g}${i}.png`));
